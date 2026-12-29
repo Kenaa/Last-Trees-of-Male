@@ -57,7 +57,7 @@ npm run dev
 
 ### The map of the atolls
 
-`/atolls` shows every atoll, then the islands in it, and leads to the apps of the islands that have joined.
+`/atolls` shows every atoll, with the north and south halves of one together (`WHOLE` in `src/lib/directory.ts`), then the islands in it, and leads to the apps of the islands that have joined.
 
 - `public/data/islands.json` is the list of islands that have joined. Every app reads the one on this site (`DIRECTORY` in `src/config.ts`), and uses its own copy when it can't. To add an island, add a line: `at` is the atoll's code and the island's name as they are in `public/map/atolls.json`, `codes` are its letters, and `address` is its site. To remove one, take its line out.
 - The number of trees comes from the island's own `data/trees.json`. The app may only read other sites on `github.io` (see the `Content-Security-Policy` in `index.html`). An island at another address still opens, without its number of trees.
