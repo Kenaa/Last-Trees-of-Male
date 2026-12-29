@@ -39,6 +39,7 @@ export const dv: Record<Key, string> = {
   'reason.powerlines': 'ކަރަންޓު ވައުތައް',
   'reason.storm': 'ވިއްސާރައިގެ ގެއްލުން',
   'reason.disease': 'ބައްޔެއް ނުވަތަ ފީވުން',
+  'reason.building-damage': 'ޢިމާރާތްތަކަށް ގެއްލުންވުން',
   'reason.safety': 'ރައްކާތެރިކަމުގެ މަސައްކަތް',
   'reason.relocated': 'އެހެން ތަނަކަށް ބަދަލުކުރުން',
 

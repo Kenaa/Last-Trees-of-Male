@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, toPayload, type Draft } from '../../src/lib/draft'
+import { REASONS } from '../../src/lib/types'
 import { makeGoogle } from './google-stand-in'
 
 const jpeg = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url))
@@ -45,6 +46,15 @@ describe('setup', () => {
   it('cannot be run by a visitor', () => {
     expect(() => google.as('', 'setup')).toThrow()
     expect(() => google.as('stranger@example.com', 'importOld')).toThrow()
+  })
+})
+
+describe('the reasons a tree was cut down', () => {
+  it.each(REASONS)('%s is kept by the script and has a name in the dashboard', (reason) => {
+    google.post(record({ status: 'lost', reason }, [photo]))
+    expect(google.rows('Submissions')[0]!.reason).toBe(reason)
+    const list = readFileSync(new URL('../../google/Admin.html', import.meta.url), 'utf8').match(/var REASON = \{(.*)\}/)![1]
+    expect(list).toMatch(new RegExp(`(^|[ '])${reason}'?: '`))
   })
 })
 

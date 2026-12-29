@@ -30,7 +30,7 @@ var TABS = {
 };
 
 var STATUSES = ['standing', 'lost', 'cutback', 'threatened', 'relocated'];
-var REASONS = ['unknown', 'road-widening', 'construction', 'maintenance', 'powerlines', 'storm', 'disease', 'safety', 'relocated'];
+var REASONS = ['unknown', 'road-widening', 'construction', 'maintenance', 'powerlines', 'storm', 'disease', 'building-damage', 'safety', 'relocated'];
 var WARDS = ['henveiru', 'galolhu', 'maafannu', 'machchangolhi', 'villimale', 'hulhumale'];
 
 var MAX_PHOTOS = 5;
