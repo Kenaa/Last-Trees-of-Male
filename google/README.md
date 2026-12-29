@@ -34,7 +34,7 @@ The script publishes to the branch named in `BRANCH`, which is `main` unless you
 2. Open **Workers & Pages** and make a Worker called `last-trees-photos`. Replace its code with everything from [worker.js](../photos-worker/worker.js), and deploy it.
 3. In the Worker's settings, add an **R2 bucket** binding called `PHOTOS` that points to the bucket.
 4. Make up a long random password, for example with a password manager. Add it there as a **Secret** called `PHOTO_KEY`.
-5. Under **Domains & Routes**, add a **Custom domain** for the Worker. That is the address of the photographs. If it is not `https://trees-photos.ahuliha.mv`, change it in `PHOTOS` at the top of `Code.gs` and in `VITE_PHOTO_URL` in `.env.production`.
+5. Under **Domains & Routes**, add a **Custom domain** for the Worker. That is the address of the photographs. Write it after `photos` in `island.json`, with no slash at the end.
 
 ## 3. Give the script its settings
 
@@ -42,6 +42,7 @@ In **Project Settings**, under **Script properties**, add:
 
 | Property | Value |
 | --- | --- |
+| `REPO` | the name of your repository on GitHub, such as `Kenaa/Last-Trees-of-Male` |
 | `GITHUB_TOKEN` | the GitHub key from step 2 |
 | `PHOTO_KEY` | the password from step 2, the same as in Cloudflare |
 | `BRANCH` | only if the app is not on `main`: the name of its branch |
@@ -112,7 +113,7 @@ Moderators check records in the app. They approve, edit and reject new records a
 - **Activity** shows who approved, changed, rejected or hid what. The **Log** tab keeps all of it.
 - **A code does not arrive.** One address gets up to 8 codes in six hours. A device that was signed in before has 8 of its own, so it still gets one when somebody else has asked for too many.
 - The codes and invitations are sent from your Gmail, so the people who get them see that address. Google limits how many emails a free account's script can send in a day. The codes count towards that.
-- If the app is not at `https://kenaa.github.io/Last-Trees-of-Male/`, add the property `SITE_URL` with its address, so that the link in the invitation is right.
+- The link in the invitation uses `address` in `island.json`.
 
 If you had the script before moderators were added, follow **When Code.gs or Admin.html changes here** once. You do not need to run `setup` again: the new tabs are made when they are needed.
 
@@ -121,6 +122,8 @@ If you had the script before moderators were added, follow **When Code.gs or Adm
 If records are still waiting in the old "Tree submissions" Sheet, run `importOld` from the editor in the same way as `setup`. It puts them in the dashboard for you to review. It does not change the old Sheet, and running it twice does not make copies. Paste in the newest `Code.gs` first. If you reject one of these records, its photographs go to the bin of your Drive too, and they are the only copies.
 
 ## When Code.gs or Admin.html changes here
+
+The script reads the island's name, wards, numbers and addresses from `island.json` in your repository, so pasting a new version does not change them. That file has to be on `main` before you paste a script that reads it.
 
 Paste the new version into the editor and save. Then choose **Deploy**, **Manage deployments**, and for each of the two choose the pencil, **New version**, **Deploy**. The addresses stay the same.
 

@@ -68,10 +68,16 @@ a{color:var(--ink)}
   var TREE = 'M8.7 21.5a6.8 6.8 0 1 1 13.6 0a6.8 6.8 0 1 1-13.6 0zM15.6 16a8.4 8.4 0 1 1 16.8 0a8.4 8.4 0 1 1-16.8 0zM25.7 21.5a6.8 6.8 0 1 1 13.6 0a6.8 6.8 0 1 1-13.6 0zM15.5 20H32.5V28.3H15.5zM22 27H26C26 32 26.6 35.5 28.8 38.5H19.2C21.4 35.5 22 32 22 27z'
   var SAW = 'M4.9 23.1 6.9 21 8.4 22.2H10.2L12.2 20.1 13.7 22.2H15.5L17.5 20.1 19 22.2H22.7V20.1C22.7 19.1 23.5 18.3 24.5 18.3H26.4V14.9C26.4 11.7 28.5 9.8 31.4 9.8H37.3V13.1H31.5C30.3 13.1 29.7 13.8 29.7 15V18.3L30.4 16.6C30.7 15.9 31.3 15.5 32.1 15.5H35.6C36.5 15.5 37.1 16 37.4 16.9L38.1 20.1H41.7C43.2 20.1 44.2 21.1 44.2 22.6V29.7C44.2 31.4 43.1 32.5 41.5 32.5H25.1C23.7 32.5 22.7 31.6 22.7 30.2V30H7.6C5.3 30 3.6 28.2 3.6 26 3.6 24.8 4.1 23.9 4.9 23.1zM8.4 25.3V27H20.5V25.3zM37.3 23.6V28.9H40.6V23.6z'
   var STATUS = { standing: 'Standing', lost: 'Cut down', cutback: 'Cut back', threatened: 'Under threat', relocated: 'Relocated' }
-  var WARD = { henveiru: 'Henveiru', galolhu: 'Galolhu', maafannu: 'Maafannu', machchangolhi: 'Machchangolhi', villimale: 'Villimale’', hulhumale: 'Hulhumale’' }
+  /* The wards and the name of this island, which come with the list. */
+  var WARD = {}
   var REASON = { unknown: 'Not known', 'road-widening': 'Road widening', construction: 'Construction', maintenance: 'Routine maintenance', powerlines: 'Power lines', storm: 'Storm damage', disease: 'Disease or decay', 'building-damage': 'Damage to buildings', safety: 'Safety works', relocated: 'Moved elsewhere' }
   var app = document.getElementById('app')
   var data = null
+  function fresh(next) {
+    data = next
+    WARD = {}
+    next.wards.forEach(function (w) { WARD[w.id] = w.en })
+  }
   var tab = 'fresh'
   var thumbs = {}
 
@@ -124,7 +130,7 @@ a{color:var(--ink)}
   }
   function load() {
     app.setAttribute('aria-busy', 'true')
-    return call('adminOverview').then(function (next) { data = next; list() }, failed).then(function () { app.removeAttribute('aria-busy') })
+    return call('adminOverview').then(function (next) { fresh(next); list() }, failed).then(function () { app.removeAttribute('aria-busy') })
   }
   function speciesName(id, other) {
     var found = data.species.filter(function (s) { return s.id === id })[0]
@@ -263,7 +269,7 @@ a{color:var(--ink)}
         Object.keys(f).forEach(function (key) { edit[key] = f[key].value })
         busy(e.currentTarget, approve ? 'Approving…' : 'Rejecting…', call('adminDecide', s.id, approve, edit).then(function (result) {
           return call('adminOverview').then(function (next) {
-            data = next
+            fresh(next)
             list(!approve ? 'Rejected. Its photographs are deleted after 30 days.' : result.published ? result.treeId + ' is on its way to the site.' : result.treeId + ' is approved, but it could not be sent to the site.')
           })
         }))
@@ -289,7 +295,7 @@ a{color:var(--ink)}
       el('h2', {}, 'What will be published'),
       now ? el('p', {}, 'What you leave empty stays as it is now.') : null,
       el('div', { className: 'panel' },
-        [row('Status', f.status)].concat(gone, [row('Street or landmark', f.place), row('Ward', f.ward), row('Island, if not Male’ City', f.island),
+        [row('Status', f.status)].concat(gone, [row('Street or landmark', f.place), row('Ward', f.ward), row('Island, if not ' + data.island, f.island),
           row('Species', f.species), row('Name given by the sender', f.speciesText), row('Notes', f.notes), row('Credit', f.name)])),
       moved ? el('label', { className: 'panel tick' }, keepPin, el('span', {}, 'Keep the pin where it is now', el('small', {}, 'The sender moved it.'))) : null,
       el('label', { className: 'panel tick' }, privateLand, el('span', {}, 'On private land', el('small', {}, 'The site asks people not to visit without permission.'))),

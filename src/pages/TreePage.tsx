@@ -10,6 +10,7 @@ import { formatDate, splitPlace } from '../lib/format'
 import { useBack, usePage, useRegister } from '../lib/hooks'
 import { lossOf, namesOf, speciesOf } from '../lib/register'
 import { REASONS, type Reason, type Tree } from '../lib/types'
+import { wardName } from '../lib/wards'
 
 const MapView = lazy(() => import('../components/MapView'))
 
@@ -45,7 +46,7 @@ function Record({ tree }: { tree: Tree }) {
 
   const place = pick(tree.place, lang)
   const { street, detail } = splitPlace(place?.text ?? '')
-  const ward = tree.ward ? t(`ward.${tree.ward}` as 'ward.henveiru') : tree.island
+  const ward = tree.ward ? wardName(tree.ward, lang) : tree.island
   const loss = lossOf(tree)
   const gone = tree.status === 'lost' || tree.status === 'relocated'
   const status = tree.status === 'lost' && loss?.date ? t('tree.lostOn', { date: formatDate(loss.date, lang) }) : t(`status.${tree.status}`)

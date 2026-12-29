@@ -8,7 +8,8 @@ import { useLanguage } from '../i18n'
 import { useFilters } from '../lib/filters'
 import { usePage, useRegister } from '../lib/hooks'
 import { countByStatus, matches, SORTS, SPECIES, sortTrees, speciesOptions } from '../lib/register'
-import { WARDS, type Status, type Tree } from '../lib/types'
+import type { Status, Tree } from '../lib/types'
+import { WARDS, wardName } from '../lib/wards'
 
 const NONE: Tree[] = []
 /** With fewer trees than this, all of them are in view, and a choice of ward or species only takes up room. */
@@ -60,7 +61,7 @@ export default function RegisterPage() {
               icon={<Icon name="down" size="small" />}
               value={ward || 'all'}
               onChange={(id) => of.set({ ward: id === 'all' ? null : id })}
-              options={[{ id: 'all', name: t('filter.ward') }, ...WARDS.map((w) => ({ id: w, name: t(`ward.${w}`) }))]}
+              options={[{ id: 'all', name: t('filter.ward') }, ...WARDS.map(({ id }) => ({ id, name: wardName(id, lang) }))]}
             />
             <Picker
               label={t('tree.species')}

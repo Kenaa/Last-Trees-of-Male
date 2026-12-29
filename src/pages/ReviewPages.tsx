@@ -7,7 +7,7 @@ import { Picker } from '../components/Picker'
 import { Loading, PageHeadBack } from '../components/Shell'
 import { useToast } from '../components/Toast'
 import { TreeMark } from '../components/TreeMark'
-import { photoAt } from '../config'
+import { ISLAND_NAME, photoAt } from '../config'
 import { useLanguage } from '../i18n'
 import { explain, REJECTIONS } from '../i18n/review'
 import { dateParts, formatDate, formatStamp, splitPlace } from '../lib/format'
@@ -17,7 +17,8 @@ import {
   type Edit, type Fields, type People, type Published, type PublishedRow, type Result, type Sent, type WaitingRecord,
 } from '../lib/moderate'
 import { speciesOf, speciesOptions } from '../lib/register'
-import { REASONS, STATUSES, WARDS, type Reason, type Status, type Tree, type Ward } from '../lib/types'
+import { REASONS, STATUSES, type Reason, type Status, type Tree, type Ward } from '../lib/types'
+import { WARDS, wardName } from '../lib/wards'
 
 const MapView = lazy(() => import('../components/MapView'))
 
@@ -348,7 +349,7 @@ function Record({ sent }: { sent: Sent }) {
     writeEdit(sent.id, next)
   }
   const tree = sent.tree
-  const wardOf = (x: { ward?: Ward | ''; island?: string }) => x.island || (x.ward ? t(`ward.${x.ward}`) : '')
+  const wardOf = (x: { ward?: Ward | ''; island?: string }) => x.island || (x.ward ? wardName(x.ward, 'en') : '')
   // an older script leaves the species, the place and the pin of a published tree as they are
   const newer = tree?.lat !== undefined ? tree : null
   const moved = newer?.lat && sent.lat ? metres(newer as { lat: string; lng: string }, sent) : 0
@@ -378,7 +379,7 @@ function Record({ sent }: { sent: Sent }) {
       </Top>
       <Sheet>
         <Names ref={heading} status={s.status} species={species} other={s.speciesText} />
-        <Place street={street} rest={[detail, s.ward ? t(`ward.${s.ward}`) : s.island]} />
+        <Place street={street} rest={[detail, s.ward ? wardName(s.ward, 'en') : s.island]} />
         {tree && (
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-(--r-panel) bg-soft p-4 [overflow-wrap:anywhere]">
             <Pair name="On the site now">{t(`status.${tree.status}`)}</Pair>
@@ -561,8 +562,8 @@ function FieldsForm({ first, change, button, children, onSave }: FormProps) {
       {change !== 'old' && (
         <>
           <TextField id="place" label="Street or landmark" value={v.place} onChange={(place) => set({ place })} />
-          <Picker label="Ward" value={v.ward || 'none'} onChange={(id) => set({ ward: id === 'none' ? '' : (id as Ward) })} options={[{ id: 'none', name: 'Not given' }, ...WARDS.map((id) => ({ id: id as string, name: t(`ward.${id}`) }))]} />
-          <TextField id="island" label="Island, if it is not in Male’ City" value={v.island} onChange={(island) => set({ island })} max={80} />
+          {WARDS.length > 0 && <Picker label="Ward" value={v.ward || 'none'} onChange={(id) => set({ ward: id === 'none' ? '' : id })} options={[{ id: 'none', name: 'Not given' }, ...WARDS.map(({ id, en }) => ({ id, name: en }))]} />}
+          <TextField id="island" label={`Island, if it is not in ${ISLAND_NAME}`} value={v.island} onChange={(island) => set({ island })} max={80} />
         </>
       )}
       <Picker label="Species" value={v.species || 'none'} onChange={(id) => set({ species: id === 'none' ? '' : id })} options={[{ id: 'none', name: 'Not in the list, or not known' }, ...speciesOptions('en')]} />
@@ -630,7 +631,7 @@ function PublishedTree({ tree: x, reload, owner }: { tree: Published; reload: ()
       </Top>
       <Sheet>
         <Names ref={heading} status={x.status} species={x.species} other={x.speciesText} />
-        <Place street={street} rest={[detail, x.ward ? t(`ward.${x.ward}`) : x.island]} />
+        <Place street={street} rest={[detail, x.ward ? wardName(x.ward, 'en') : x.island]} />
         {x.notes && <p dir="auto" className="m-0 text-lg whitespace-pre-line [overflow-wrap:anywhere]">{x.notes}</p>}
         <Facts>
           <Fact name="Record">{x.id}</Fact>

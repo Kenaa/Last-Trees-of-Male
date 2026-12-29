@@ -19,18 +19,39 @@ npm run dev
 | `npm run e2e` | Checks every page in a real browser: both looks, offline, the dashboard and the moderators' pages. It also builds the app with Dhivehi switched on and checks that. |
 | `npm run build` | Makes the finished site in `dist/` |
 
+## One app, many islands
+
+Everything that belongs to one island is in three places, and the rest of the code is the same for all of them:
+
+- `island.json`: its name, the words that introduce it, its repository and address, the map, the letters in front of its numbers, and its wards.
+- `public/map` and `public/data`: its map and its trees.
+- `.env.production`: the address of its Google script, and its bank account if it takes donations. A copy for another island has to start with these empty.
+
+| In `island.json` | What it is |
+| --- | --- |
+| `name`, `about` | The island's name, and the first paragraph on the About page |
+| `repository`, `address` | Where the code of its site is on GitHub, and the full address of the site, with a slash at the end |
+| `photos` | The address of the photographs, with no slash at the end. The app and the Google script both read it here. |
+| `map.edges`, `map.opensOn`, `map.cut` | How far the map can be moved, what it opens on, and the part `tools/build-map.py` cuts out. Each is west, south, east, north. |
+| `map.centre` | Where the pin of a new record starts |
+| `code` | The three letters in front of a tree's number |
+| `otherCodes` | Parts of the island that count on their own, by ward, or by where the pin is when nobody chose a ward. Usually empty: `[]` |
+| `wards` | The wards people use. With an empty list, `[]`, nobody is asked for a ward. |
+
+The Google script reads `island.json` from GitHub and looks again every hour.
+
 Settings for a build:
 
 | Name | What it is |
 | --- | --- |
 | `VITE_SUBMIT_URL` | The address of the Google script that receives records. Put it in `.env.production` in this folder and commit that file, because the site is built from what is on GitHub. Without it the app keeps records on the phone and says that sending is not switched on. |
-| `VITE_PHOTO_URL` | The address of the photographs, with no slash at the end. The Google script has the same one in `PHOTOS`. |
+| `VITE_PHOTO_URL` | Only for tests: another address for the photographs than the one in `island.json`. |
 | `VITE_DHIVEHI` | `on` shows the Dhivehi version and the button for it. It is `off` in `.env.production`. While it is off, Dhivehi links open the same page in English. |
 | `VITE_DONATE_BANK`, `VITE_DONATE_NAME`, `VITE_DONATE_ACCOUNT` | The bank account that receives donations. All three are needed before the account shows. |
 | `VITE_DONATE_NAME_SHOWN` | How the bank shortens the account name, so people recognise it when they send. |
 | `VITE_DONATE_LINK` | An `https://` page that takes donations online. While there is no account or page, the app has no Donate page. |
-| `BASE_PATH` | Where the site lives. `/Last-Trees-of-Male/` unless you set it. Use `/` for a domain of its own. |
-| `SITE_URL` | The full address, for the site map and shared links. |
+| `BASE_PATH` | Where the site lives, if not where `island.json` says. Use `/` for a domain of its own. |
+| `SITE_URL` | The start of the address, for the site map and shared links, if not the one in `island.json`. |
 
 ## Publish it
 
@@ -55,7 +76,7 @@ phone → google/Code.gs → private Sheet and Drive → you or a moderator appr
 
 ## Numbers
 
-A tree's number starts with the place it is in: `MLE` for Male’, `HML` for Hulhumale’, `VIL` for Villingili and `MDV` for an island outside the city. The ward decides, and the pin when nobody chose a ward. The airport's island counts with Male’. Each place counts from 1. The Google script gives the numbers (`prefix_` in `google/Code.gs`), a number never changes, and none is used twice.
+A tree's number starts with the place it is in: `MLE` for Male’, `HML` for Hulhumale’, `VIL` for Villingili and `MDV` for an island outside the city. The ward decides, and the pin when nobody chose a ward. The airport's island counts with Male’. Each place counts from 1. The Google script gives the numbers (`prefix_` in `google/Code.gs`) from the letters in `island.json`, a number never changes, and none is used twice.
 
 ## The look
 

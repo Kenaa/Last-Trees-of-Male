@@ -4,7 +4,9 @@ import { dv } from '../../src/i18n/dv'
 import { en } from '../../src/i18n/en'
 import { dateParts, formatDate, splitPlace } from '../../src/lib/format'
 import { countByStatus, findSpecies, lossesByYear, matches, namesOf, sortTrees, SPECIES, speciesOptions } from '../../src/lib/register'
-import { REASONS, STATUSES, WARDS, type Register, type Tree } from '../../src/lib/types'
+import { EDGES } from '../../src/config'
+import { REASONS, STATUSES, type Register, type Tree } from '../../src/lib/types'
+import { WARDS } from '../../src/lib/wards'
 
 const tree = (from: Partial<Tree>): Tree => ({
   id: 'MLE-0001', status: 'standing', verified: false, species: null, place: {}, lat: null, lng: null, photos: [], history: [], recorded: '2026-01-01', ...from,
@@ -107,22 +109,23 @@ describe('the words', () => {
     const blanks = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
     for (const key of Object.keys(en) as (keyof typeof en)[]) expect([key, blanks(dv[key])]).toEqual([key, blanks(en[key])])
   })
-  it('has a name for every status, ward and reason', () => {
-    for (const key of [...STATUSES.map((s) => `status.${s}`), ...WARDS.map((w) => `ward.${w}`), ...REASONS.map((r) => `reason.${r}`)]) expect(en).toHaveProperty([key])
+  it('has a name for every status and reason', () => {
+    for (const key of [...STATUSES.map((s) => `status.${s}`), ...REASONS.map((r) => `reason.${r}`)]) expect(en).toHaveProperty([key])
   })
 })
 
 describe('the published data', () => {
   const register = JSON.parse(readFileSync(new URL('../../public/data/trees.json', import.meta.url), 'utf8')) as Register
+  const [west, south, east, north] = EDGES
   it('only names species, wards and statuses the app knows', () => {
     const ids = new Set(register.trees.map((t) => t.id))
     expect(ids.size).toBe(register.trees.length)
     for (const one of register.trees) {
       expect(one.id).toMatch(/^[A-Z]{3}-\d{4,6}$/)
       expect(STATUSES).toContain(one.status)
-      if (one.ward) expect(WARDS).toContain(one.ward)
+      if (one.ward) expect(WARDS.map((w) => w.id)).toContain(one.ward)
       if (one.species) expect(SPECIES.map((s) => s.id)).toContain(one.species)
-      if (one.lat !== null) expect(one.lat > 4.1 && one.lat < 4.3 && one.lng! > 73.4 && one.lng! < 73.6).toBe(true)
+      if (one.lat !== null && !one.island) expect(one.lng! > west && one.lat > south && one.lng! < east && one.lat < north).toBe(true)
     }
   })
   it('names every photograph after its tree, as the photo store expects', () => {

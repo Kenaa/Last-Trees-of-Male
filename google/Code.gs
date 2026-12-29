@@ -1,5 +1,5 @@
 /**
- * Last Trees of Male’ City: the part that runs on Google.
+ * Last Trees: the part that runs on Google. It is the same for every island.
  *
  *   phone  ->  doPost  ->  Submissions tab + private Drive folder
  *   you    ->  dashboard (Admin.html)  ->  Trees tab  ->  one commit to GitHub  ->  the app
@@ -10,12 +10,9 @@
  * How to set it up is in README.md, next to this file.
  */
 
-var REPO = 'Kenaa/Last-Trees-of-Male';
 var DATA = 'data/trees.json';
-/** Where the published photographs are kept: the address of photos-worker/worker.js. The app has the same one in .env.production. */
-var PHOTOS = 'https://trees-photos.ahuliha.mv';
-/** Where a tree is: Male’, Hulhumale’, Villingili, or an island outside the city. Each counts from 1. */
-var PREFIXES = ['MLE', 'HML', 'VIL', 'MDV'];
+/** In front of the number of a tree on an island this register does not cover. The other letters are in island.json. */
+var ELSEWHERE = 'MDV';
 
 var TABS = {
   Submissions: ['id', 'received', 'state', 'result', 'kind', 'treeId', 'status', 'date', 'reason', 'place', 'ward', 'island',
@@ -31,7 +28,6 @@ var TABS = {
 
 var STATUSES = ['standing', 'lost', 'cutback', 'threatened', 'relocated'];
 var REASONS = ['unknown', 'road-widening', 'construction', 'maintenance', 'powerlines', 'storm', 'disease', 'building-damage', 'safety', 'relocated'];
-var WARDS = ['henveiru', 'galolhu', 'maafannu', 'machchangolhi', 'villimale', 'hulhumale'];
 
 var MAX_PHOTOS = 5;
 var MAX_FULL = 2 * 1024 * 1024;
@@ -241,7 +237,7 @@ function clean_(body) {
     date: validDate_(body.date) ? body.date : '',
     reason: one('reason', REASONS),
     place: text('place', 200),
-    ward: one('ward', WARDS),
+    ward: one('ward', wards_()),
     island: text('island', 80),
     lat: number('lat', 90),
     lng: number('lng', 180),
@@ -431,7 +427,9 @@ function overview_(me) {
     }).reverse(),
     behind: Boolean(props_().getProperty('DIRTY')),
     problem: props_().getProperty('PROBLEM') || '',
-    species: species_()
+    species: species_(),
+    island: settings_().name.en,
+    wards: settings_().wards.map(function (w) { return { id: w.id, en: w.en }; })
   };
 }
 
@@ -586,7 +584,7 @@ function edited_(s, edit) {
     date: typeof edit.date === 'string' ? edit.date.trim() : s.date,
     reason: pickOne('reason', REASONS),
     place: pickText('place', 200),
-    ward: pickOne('ward', WARDS),
+    ward: pickOne('ward', wards_()),
     island: pickText('island', 80),
     species: typeof edit.species === 'string' ? (/^[a-z0-9-]{1,60}$/.test(edit.species) ? edit.species : '') : s.species,
     speciesText: pickText('speciesText', 200),
@@ -669,15 +667,15 @@ function newPhotos_(id, had, s, credit) {
 
 /** The letters in front of a tree's number. The ward decides, and the pin when nobody chose a ward. */
 function prefix_(island, ward, lat, lng) {
-  if (island) return 'MDV';
-  if (ward) return ward === 'hulhumale' ? 'HML' : ward === 'villimale' ? 'VIL' : 'MLE';
+  if (island) return ELSEWHERE;
   var y = Number(lat);
   var x = Number(lng);
-  if (!lat || !lng) return 'MLE';
-  // the airport's island, west of Hulhumale’, counts with Male’
-  if (y > 4.2 && y < 4.245 && x < 73.56 && (x > 73.5326 || (x > 73.53 && y > 4.2195))) return 'HML';
-  if (y > 4.168 && y < 4.179 && x > 73.48 && x < 73.491) return 'VIL';
-  return 'MLE';
+  var part = settings_().otherCodes.filter(function (one) {
+    if (ward) return one.wards.indexOf(ward) >= 0;
+    // each box is west, south, east, north
+    return lat && lng && one.boxes.some(function (b) { return x > b[0] && y > b[1] && x < b[2] && y < b[3]; });
+  })[0];
+  return part ? part.code : settings_().code;
 }
 
 function nextId_(prefix) {
@@ -707,7 +705,6 @@ function nearby_(lat, lng, submission, treeId) {
 
 /* ---------- moderators: the app signs in with a code sent by email, and every request says who is asking ---------- */
 
-var SITE = 'https://kenaa.github.io/Last-Trees-of-Male/';
 var SESSION_DAYS = 30;
 var CODE_MINUTES = 10;
 var CODE_TRIES = 5;
@@ -953,7 +950,7 @@ function invite_(me, name, email) {
   var told = true;
   try {
     MailApp.sendEmail(email, 'You can now help check records for Last Trees',
-      'Hello ' + name + ',\n\nYou have been invited to check new records for Last Trees of Male’ City before they are published.\n\nOpen ' + (props_().getProperty('SITE_URL') || SITE) + 'review/in and sign in with this email address. A code will be sent here each time you sign in on a new phone or computer.',
+      'Hello ' + name + ',\n\nYou have been invited to check new records for Last Trees of ' + settings_().name.en + ' before they are published.\n\nOpen ' + (props_().getProperty('SITE_URL') || settings_().address) + 'review/in and sign in with this email address. A code will be sent here each time you sign in on a new phone or computer.',
       { name: 'Last Trees' });
   } catch (err) {
     console.warn(err);
@@ -1045,7 +1042,7 @@ function commit_(rows, message) {
   var head = github_('get', 'git/ref/heads/' + branch).object.sha;
   var base = github_('get', 'git/commits/' + head).tree.sha;
   var there = github_('get', 'contents/' + dir + DATA + '?ref=' + head, null, 'application/vnd.github.raw+json');
-  PREFIXES.forEach(function (prefix) {
+  codes_().forEach(function (prefix) {
     var had = Number(props.getProperty('LAST_' + prefix)) || 0;
     var last = highest_(prefix, there.trees, had);
     if (last > had) props.setProperty('LAST_' + prefix, String(last));
@@ -1135,7 +1132,7 @@ function store_(method, path, bytes) {
     options.contentType = 'image/jpeg';
     options.payload = bytes;
   }
-  var code = UrlFetchApp.fetch(PHOTOS + '/' + path, options).getResponseCode();
+  var code = UrlFetchApp.fetch(settings_().photos + '/' + path, options).getResponseCode();
   if (code >= 300) throw new Error(code === 401 ? 'The photo store did not accept the key. Check PHOTO_KEY under Project Settings, Script properties.' : 'The photo store answered ' + code + '. Try again in a few minutes.');
 }
 
@@ -1165,7 +1162,7 @@ function toTree_(t) {
   };
   if (!/^[A-Z]{3}-\d{4,6}$/.test(t.id)) wrong('the number is not written like MLE-0001.');
   if (STATUSES.indexOf(t.status) < 0) wrong('the status "' + t.status + '" is not one of ' + STATUSES.join(', ') + '.');
-  if (t.ward && WARDS.indexOf(t.ward) < 0) wrong('the ward "' + t.ward + '" is not one of ' + WARDS.join(', ') + '.');
+  if (t.ward && wards_().indexOf(t.ward) < 0) wrong('the ward "' + t.ward + '" is not one of ' + wards_().join(', ') + '.');
   var both = function (en, dv) {
     var text = {};
     if (t[en]) text.en = t[en];
@@ -1233,7 +1230,7 @@ function github_(method, path, payload, accept) {
     options.contentType = 'application/json';
     options.payload = JSON.stringify(payload);
   }
-  var response = UrlFetchApp.fetch('https://api.github.com/repos/' + (props_().getProperty('REPO') || REPO) + '/' + path, options);
+  var response = UrlFetchApp.fetch('https://api.github.com/repos/' + repo_() + '/' + path, options);
   var code = response.getResponseCode();
   if (code < 300) return JSON.parse(response.getContentText());
   var err = new Error(
@@ -1250,8 +1247,10 @@ function github_(method, path, payload, accept) {
 function setup() {
   onlyFromEditor_();
   var props = props_();
+  // before anything is made, so that a register is never set up with another island's name and numbers
+  var name = settings_().name.en;
   if (!props.getProperty('SHEET_ID')) {
-    var book = SpreadsheetApp.create('Last Trees of Male’ City');
+    var book = SpreadsheetApp.create('Last Trees of ' + name);
     props.setProperty('SHEET_ID', book.getId());
   }
   if (!props.getProperty('FOLDER_ID')) props.setProperty('FOLDER_ID', DriveApp.createFolder('Last Trees photographs (private)').getId());
@@ -1279,10 +1278,9 @@ function makeTab_(name) {
 }
 
 function seed_() {
-  var props = props_();
-  var site = 'https://raw.githubusercontent.com/' + (props.getProperty('REPO') || REPO) + '/' + (props.getProperty('BRANCH') || 'main') + '/' + (props.getProperty('SITE_DIR') || 'public/');
+  var site = raw_(props_().getProperty('SITE_DIR') || 'public/');
   // a copy in Drive, so a tree can be hidden and shown again without losing its photographs
-  var copy = function (path) { return folder_().createFile(UrlFetchApp.fetch(PHOTOS + '/' + path).getBlob().setName(path.replace('photos/', ''))).getId(); };
+  var copy = function (path) { return folder_().createFile(UrlFetchApp.fetch(settings_().photos + '/' + path).getBlob().setName(path.replace('photos/', ''))).getId(); };
   JSON.parse(UrlFetchApp.fetch(site + DATA).getContentText()).trees.forEach(function (t) {
     t.photos.forEach(function (p) { p.full = copy(p.src); p.small = copy(p.thumb); });
     append_('Trees', {
@@ -1319,7 +1317,7 @@ function importOld() {
       id: id, received: get('Received').slice(0, 10), state: 'new', kind: 'new', status: kinds[get('Recording')] || 'standing',
       date: validDate_(get('Happened when')) ? get('Happened when') : '',
       reason: REASONS.indexOf(get('Happened why')) >= 0 ? get('Happened why') : '',
-      place: get('Where'), ward: WARDS.indexOf(get('Ward')) >= 0 ? get('Ward') : '', lat: pin.lat, lng: pin.lng,
+      place: get('Where'), ward: wards_().indexOf(get('Ward')) >= 0 ? get('Ward') : '', lat: pin.lat, lng: pin.lng,
       species: /^[a-z0-9-]{1,60}$/.test(get('Species')) ? get('Species') : '', speciesText: get('Species as named'), notes: get('Notes'), privateLand: get('Private land') ? 'yes' : '',
       name: get('Submitter'), email: get('Email'), people: get('People check') ? 'yes' : '', consent: 'yes',
       photos: JSON.stringify(photos.map(function (file) { return { full: file, small: '' }; })), lang: get('Form language')
@@ -1371,14 +1369,49 @@ function picture_(id) {
   }
 }
 
+/* ---------- which island this is: island.json in its repository says ---------- */
+
+function repo_() {
+  var own = props_().getProperty('REPO');
+  if (own) return own;
+  // the first register was set up before this was a setting
+  if (props_().getProperty('SHEET_ID')) return 'Kenaa/Last-Trees-of-Male';
+  throw new Error('Add the script property REPO first: the name of your repository on GitHub, such as owner/name.');
+}
+
+function raw_(path) { return 'https://raw.githubusercontent.com/' + repo_() + '/' + (props_().getProperty('BRANCH') || 'main') + '/' + path; }
+
+var SETTINGS = null;
+/** The last copy that worked is kept, so records still arrive when GitHub does not answer. */
+function settings_() {
+  if (SETTINGS) return SETTINGS;
+  var cache = CacheService.getScriptCache();
+  var text = cache.get('island');
+  if (!text) {
+    try {
+      text = UrlFetchApp.fetch(raw_('island.json')).getContentText();
+      var found = JSON.parse(text);
+      if (!/^[A-Z]{3}$/.test(found.code) || !found.name.en || !Array.isArray(found.wards) || !Array.isArray(found.otherCodes)) throw new Error('island.json is not complete.');
+      if (props_().getProperty('ISLAND') !== text) props_().setProperty('ISLAND', text);
+    } catch (err) {
+      text = props_().getProperty('ISLAND');
+      if (!text) throw err;
+      console.warn(err);
+    }
+    cache.put('island', text, 3600);
+  }
+  return SETTINGS = JSON.parse(text);
+}
+
+function wards_() { return settings_().wards.map(function (w) { return w.id; }); }
+function codes_() { return [settings_().code].concat(settings_().otherCodes.map(function (one) { return one.code; }), ELSEWHERE); }
+
 function species_() {
   var cache = CacheService.getScriptCache();
   var had = cache.get('species');
   if (had) return JSON.parse(had);
   try {
-    var props = props_();
-    var url = 'https://raw.githubusercontent.com/' + (props.getProperty('REPO') || REPO) + '/' + (props.getProperty('BRANCH') || 'main') + '/src/data/species.json';
-    var list = JSON.parse(UrlFetchApp.fetch(url).getContentText()).map(function (s) { return { id: s.id, en: s.en, sci: s.sci }; });
+    var list = JSON.parse(UrlFetchApp.fetch(raw_('src/data/species.json')).getContentText()).map(function (s) { return { id: s.id, en: s.en, sci: s.sci }; });
     cache.put('species', JSON.stringify(list), 21600);
     return list;
   } catch (err) {

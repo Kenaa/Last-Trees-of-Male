@@ -2,7 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Map as MapLibre, setWorkerUrl, type PaddingOptions } from 'maplibre-gl'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { CITY_BOUNDS, MALE_BOUNDS } from '../config'
+import { EDGES, OPENS_ON } from '../config'
 import { useLanguage } from '../i18n'
 import { useTheme } from '../lib/look'
 import { drawImage, mapStyle } from '../lib/map-style'
@@ -34,7 +34,7 @@ type Props = {
 }
 
 const NO_TREES: Tree[] = []
-const [west, south, east, north] = CITY_BOUNDS
+const [west, south, east, north] = EDGES
 
 export default function MapView({
   label,
@@ -69,7 +69,7 @@ export default function MapView({
       made = new MapLibre({
         container: box.current!,
         style: style(),
-        ...(start ? { center: [start.lng, start.lat] as [number, number], zoom: start.zoom } : { bounds: MALE_BOUNDS, fitBoundsOptions: { padding } }),
+        ...(start ? { center: [start.lng, start.lat] as [number, number], zoom: start.zoom } : { bounds: OPENS_ON, fitBoundsOptions: { padding } }),
         minZoom: 11.5,
         maxZoom: 20,
         maxBounds: [west - 0.05, south - 0.05, east + 0.05, north + 0.05],

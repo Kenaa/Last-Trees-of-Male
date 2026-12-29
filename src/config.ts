@@ -1,3 +1,4 @@
+import island from '../island.json'
 import { readDonate } from './lib/donate'
 
 /** Where the app sends new records: the "/exec" address of the Google script. See google/README.md. */
@@ -9,15 +10,20 @@ export const DHIVEHI = import.meta.env.VITE_DHIVEHI === 'on'
 /** Where donations go. The page and its button stay hidden until this is filled in. See README.md. */
 export const DONATE = readDonate(import.meta.env)
 
-export const REPO_URL = 'https://github.com/Kenaa/Last-Trees-of-Male'
+/** Everything that belongs to this island and not to the app is in island.json. See DEVELOPMENT.md. */
+export const REPO_URL = `https://github.com/${island.repository}`
 
 export const MAX_PHOTOS = 5
 
-/** Malé, Villimalé, Hulhulé and Hulhumalé. */
-export const CITY_BOUNDS: [number, number, number, number] = [73.44, 4.13, 73.6, 4.28]
-/** The island of Malé, which the map opens on. */
-export const MALE_BOUNDS: [number, number, number, number] = [73.4995, 4.1675, 73.5204, 4.1818]
-export const MALE_CENTRE = { lat: 4.1755, lng: 73.5093 }
+type Box = [west: number, south: number, east: number, north: number]
+/** How far the map can be moved. */
+export const EDGES = island.map.edges as Box
+/** What the map opens on. */
+export const OPENS_ON = island.map.opensOn as Box
+/** Where the pin of a new record starts. */
+export const CENTRE = island.map.centre
+
+export const ISLAND_NAME = island.name.en
 
 /** Where the photographs are kept, with no slash at the end. The Google script puts them there. See google/README.md. */
 export const PHOTO_URL: string = import.meta.env.VITE_PHOTO_URL ?? ''

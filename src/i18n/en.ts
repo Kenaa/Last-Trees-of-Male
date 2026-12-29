@@ -1,6 +1,10 @@
+import island from '../../island.json' with { type: 'json' }
+
+const place = island.name.en
+
 export const en = {
-  app: 'Last Trees of Male’ City',
-  tagline: 'A public register of the trees still standing in Male’ City, and the ones that are gone.',
+  app: `Last Trees of ${place}`,
+  tagline: `A public register of the trees still standing in ${place}, and the ones that are gone.`,
   otherLanguage: 'ދިވެހި',
   skip: 'Skip to the content',
   loading: 'Loading…',
@@ -21,13 +25,6 @@ export const en = {
   'status.cutback': 'Cut back',
   'status.threatened': 'Under threat',
   'status.relocated': 'Relocated',
-
-  'ward.henveiru': 'Henveiru',
-  'ward.galolhu': 'Galolhu',
-  'ward.maafannu': 'Maafannu',
-  'ward.machchangolhi': 'Machchangolhi',
-  'ward.villimale': 'Villimale’',
-  'ward.hulhumale': 'Hulhumale’',
 
   'reason.unknown': 'Reason not known',
   'reason.road-widening': 'Road widening',
@@ -56,7 +53,7 @@ export const en = {
   'sort.species': 'Species',
   'sort.ward': 'Ward',
 
-  'map.label': 'Map of Male’ City with every recorded tree',
+  'map.label': `Map of ${place} with every recorded tree`,
   'map.satellite': 'Show satellite pictures',
   'map.streets': 'Show the street map',
   'map.zoomIn': 'Zoom in',
@@ -223,10 +220,9 @@ export const en = {
   'update.now': 'Update',
 
   'about.title': 'About this register',
-  'about.lede':
-    'Male’ is one of the most densely built cities on earth. This is a public record of its trees: the ones still standing, and the ones that are gone.',
+  'about.lede': island.about.en,
   'about.islandTitle': 'Live on another island?',
-  'about.island': 'This app covers Male’ City. If you want one for your island, get in touch and we can build it together.',
+  'about.island': `This app covers ${place}. If you want one for your island, get in touch and we can build it together.`,
   'about.whyTitle': 'Why record trees',
   'about.why':
     'A tree that disappears from a street corner leaves almost no trace. Where it stood, how old it was and who planted it live in people’s memories, and go when they do. This is an attempt to write some of it down first.',
@@ -269,7 +265,7 @@ export const en = {
   'about.menu': 'About and settings',
 
   'island.title': 'Trees on your island',
-  'island.lede': 'This app covers Male’ City. If you want to record the trees on your own island, tell us who you are and we will help you build a version for it.',
+  'island.lede': `This app covers ${place}. If you want to record the trees on your own island, tell us who you are and we will help you build a version for it.`,
   'island.name': 'Your name',
   'island.island': 'Your island and atoll',
   'island.contact': 'Phone number or email',
@@ -282,7 +278,7 @@ export const en = {
   'island.failed': 'Your message was not sent. Check your signal and try again.',
   'island.off': 'Messages are not switched on yet, so this was not sent. Please try again another day.',
   'donate.title': 'Donate',
-  'donate.lede': 'Your contributions help maintain this site, keep it free for everyone, and record more of the trees of Male’ City. Any amount helps. Thank you.',
+  'donate.lede': `Your contributions help maintain this site, keep it free for everyone, and record more of the trees of ${place}. Any amount helps. Thank you.`,
   'donate.transfer': 'Bank transfer',
   'donate.bank': 'Bank',
   'donate.name': 'Account name',
@@ -300,7 +296,7 @@ export const en = {
   'volunteer.email': 'Your email',
   'volunteer.emailHint': 'You sign in with it if you are invited. Never published.',
   'volunteer.message': 'Why you would like to help',
-  'volunteer.messageHint': 'Optional. For example, which part of the city you know.',
+  'volunteer.messageHint': `Optional. For example, which part of ${place} you know.`,
   'volunteer.sentBody': 'We read every offer. If we can invite you, you will get an email.',
   'err.volunteerEmail': 'Write your email address like name@example.com.',
   'contact.title': 'Contact us',

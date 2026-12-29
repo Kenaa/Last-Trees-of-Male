@@ -5,7 +5,7 @@ import { findSpecies, speciesOptions } from '../lib/register'
 import { Icon } from './Icon'
 import { PickerItem, PickerList } from './Picker'
 
-/** The trees people are most likely to be looking at in Malé. */
+/** The trees people are most likely to be looking at here. */
 const COMMON = ['ficus-benghalensis', 'thespesia-populnea', 'pterocarpus-indicus', 'terminalia-catappa']
 
 type Props = { species: string; text: string; onChange: (species: string, text: string) => void }

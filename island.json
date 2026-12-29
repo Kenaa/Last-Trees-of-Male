@@ -1,0 +1,29 @@
+{
+  "name": { "en": "Male’ City", "dv": "މާލެ ސިޓީ" },
+  "about": {
+    "en": "Male’ is one of the most densely built cities on earth. This is a public record of its trees: the ones still standing, and the ones that are gone.",
+    "dv": "މާލެއަކީ ދުނިޔޭގައި އެންމެ ބޮޑަށް ޢިމާރާތްކުރެވިފައިވާ އެއް ސިޓީއެވެ. މިއީ މާލޭގައި އަދިވެސް ދިރިހުރި ގަސްތަކާއި، ގެއްލިގެން ދިޔަ ގަސްތަކުގެ އާންމު ރެކޯޑެކެވެ."
+  },
+  "repository": "Kenaa/Last-Trees-of-Male",
+  "address": "https://kenaa.github.io/Last-Trees-of-Male/",
+  "photos": "https://trees-photos.ahuliha.mv",
+  "map": {
+    "edges": [73.44, 4.13, 73.6, 4.28],
+    "cut": [73.476, 4.16, 73.56, 4.248],
+    "opensOn": [73.4995, 4.1675, 73.5204, 4.1818],
+    "centre": { "lat": 4.1755, "lng": 73.5093 }
+  },
+  "code": "MLE",
+  "otherCodes": [
+    { "code": "HML", "wards": ["hulhumale"], "boxes": [[73.5326, 4.2, 73.56, 4.245], [73.53, 4.2195, 73.56, 4.245]] },
+    { "code": "VIL", "wards": ["villimale"], "boxes": [[73.48, 4.168, 73.491, 4.179]] }
+  ],
+  "wards": [
+    { "id": "henveiru", "en": "Henveiru", "dv": "ހެންވޭރު" },
+    { "id": "galolhu", "en": "Galolhu", "dv": "ގަލޮޅު" },
+    { "id": "maafannu", "en": "Maafannu", "dv": "މާފަންނު" },
+    { "id": "machchangolhi", "en": "Machchangolhi", "dv": "މައްޗަންގޮޅި" },
+    { "id": "villimale", "en": "Villimale’", "dv": "ވިލިމާލެ" },
+    { "id": "hulhumale", "en": "Hulhumale’", "dv": "ހުޅުމާލެ" }
+  ]
+}

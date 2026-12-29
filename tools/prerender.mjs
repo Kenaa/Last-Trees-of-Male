@@ -7,9 +7,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
+const island = JSON.parse(await readFile(new URL('../island.json', import.meta.url), 'utf8'))
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = path.join(root, process.env.OUT_DIR ?? 'dist')
-const site = (process.env.SITE_URL ?? 'https://kenaa.github.io').replace(/\/$/, '')
+const site = (process.env.SITE_URL ?? new URL(island.address).origin).replace(/\/$/, '')
 
 const vite = await createServer({ root, mode: 'production', server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { en } = await vite.ssrLoadModule('/src/i18n/en.ts')

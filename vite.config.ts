@@ -3,9 +3,12 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
+import island from './island.json' with { type: 'json' }
+import { en } from './src/i18n/en.ts'
 
-// GitHub Pages serves the project under this path. Set BASE_PATH=/ for a domain of its own.
-const base = process.env.BASE_PATH ?? '/Last-Trees-of-Male/'
+const base = process.env.BASE_PATH ?? new URL(island.address).pathname
+// index.html and src/config.ts read it from here
+process.env.VITE_PHOTO_URL ??= island.photos
 
 export default defineConfig(({ mode }) => {
   const photos = loadEnv(mode, import.meta.dirname, 'VITE_').VITE_PHOTO_URL ?? ''
@@ -13,15 +16,19 @@ export default defineConfig(({ mode }) => {
   base,
   plugins: [
     react(),
+    {
+      name: 'island',
+      transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%APP_NAME%', en.app).replaceAll('%APP_TAGLINE%', en.tagline) },
+    },
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
       manifest: {
         id: base,
-        name: 'Last Trees of Male’ City',
+        name: en.app,
         short_name: 'Last Trees',
-        description: 'A public register of the trees still standing in Male’ City, and the ones that are gone.',
+        description: en.tagline,
         lang: 'en',
         start_url: base,
         scope: base,

@@ -57,9 +57,11 @@ const blob = (bytes: number[], type = 'image/jpeg', name = '') => ({
   getName: () => name,
 })
 
-export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
+const ISLAND = JSON.parse(readFileSync(new URL('../../island.json', import.meta.url), 'utf8'))
+
+export function makeGoogle({ admin = 'owner@example.com', visitor = '', repository = 'Kenaa/Last-Trees-of-Male', island = ISLAND, register: published = '' } = {}) {
   const sheets = new Map<string, Sheet>([['Sheet1', new Sheet('Sheet1')]])
-  const props = new Map<string, string>()
+  const props = new Map<string, string>([['REPO', repository]])
   const cache = new Map<string, string>()
   const files = new Map<string, { bytes: number[]; name: string; trashed: boolean }>()
   const mail: { to: string; subject: string; body: string }[] = []
@@ -67,9 +69,11 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
   const state = { visitor, github: 'up' as 'up' | 'down' | 'badkey', store: 'up' as 'up' | 'down', moveOnce: 0, locked: false, mailLeft: 100, beforeCommit: null as (() => void) | null, onLock: null as (() => void) | null }
 
   // GitHub: one branch, whose files are kept by path
-  const register = readFileSync(new URL('../../public/data/trees.json', import.meta.url), 'utf8')
+  // a copy, because the real one changes whenever a tree is published
+  const register = readFileSync(new URL('../data/trees.json', import.meta.url), 'utf8')
   const repo = new Map<string, Buffer>([
-    ['public/data/trees.json', Buffer.from(register)],
+    ['public/data/trees.json', Buffer.from(published || register)],
+    ['island.json', Buffer.from(JSON.stringify(island))],
     ['src/data/species.json', readFileSync(new URL('../../src/data/species.json', import.meta.url))],
     ['README.md', Buffer.from('untouched')],
   ])
@@ -88,13 +92,15 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
     getBlob: () => blob(signed(value as Buffer)),
   })
   const fetch = (url: string, options: { method?: string; payload?: string; headers?: Record<string, string> } = {}) => {
-    const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/.exec(url)
+    const raw = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/[^/]+\/(.+)$/.exec(url)
     if (raw) {
-      const file = repo.get(raw[1]!)
+      if (raw[1] !== repository) throw new Error(`unexpected repository ${raw[1]}`)
+      if (state.github === 'down') throw new Error('503')
+      const file = repo.get(raw[2]!)
       if (!file) throw new Error('404')
       return answer(200, file)
     }
-    const kept = /^https:\/\/trees-photos\.ahuliha\.mv\/(.+)$/.exec(url)?.[1]
+    const kept = url.startsWith(`${island.photos}/`) ? url.slice(island.photos.length + 1) : ''
     if (kept) {
       if (!options.method) return answer(store.has(kept) ? 200 : 404, store.get(kept))
       if (state.store === 'down') return answer(503, {})
@@ -104,7 +110,7 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
       else store.set(kept, Buffer.from(options.payload as unknown as number[]))
       return answer(200, {})
     }
-    const path = url.replace('https://api.github.com/repos/Kenaa/Last-Trees-of-Male/', '')
+    const path = url.replace(`https://api.github.com/repos/${repository}/`, '')
     if (path === url) throw new Error(`unexpected address ${url}`)
     const method = options.method ?? 'get'
     seen.push({ method, path })

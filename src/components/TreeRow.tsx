@@ -3,6 +3,7 @@ import { pick, useLanguage } from '../i18n'
 import { splitPlace } from '../lib/format'
 import { namesOf } from '../lib/register'
 import type { Tree } from '../lib/types'
+import { wardName } from '../lib/wards'
 import { TreeMark } from './TreeMark'
 
 export function TreeNames({ tree }: { tree: Tree }) {
@@ -19,7 +20,7 @@ export function TreeNames({ tree }: { tree: Tree }) {
 export function TreePlace({ tree }: { tree: Tree }) {
   const { lang, t } = useLanguage()
   const place = pick(tree.place, lang)
-  const ward = tree.ward ? t(`ward.${tree.ward}` as 'ward.henveiru') : tree.island
+  const ward = tree.ward ? wardName(tree.ward, lang) : tree.island
   if (!place) return <>{ward ?? t('tree.notRecorded')}</>
   return <span lang={place.lang}>{splitPlace(place.text).street}</span>
 }

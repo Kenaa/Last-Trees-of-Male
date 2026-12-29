@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the offline street map of Malé City out of Overture Maps.
+"""Cut the island's offline street map out of Overture Maps.
 
 Writes the files in public/map/. Run it by hand when the map needs
 refreshing; nothing runs it automatically.
@@ -26,8 +26,7 @@ from shapely.ops import linemerge
 
 RELEASE = sys.argv[1] if len(sys.argv) > 1 else "2026-12-16.0"
 OUT = Path(__file__).resolve().parent.parent / "public" / "map"
-# Malé, Villimalé, Hulhulé and Hulhumalé
-AREA = (73.476, 4.160, 73.560, 4.248)
+AREA = tuple(json.loads((Path(__file__).resolve().parent.parent / "island.json").read_text(encoding="utf-8"))["map"]["cut"])
 WINDOW = box(*AREA)
 GRID = 0.000001  # about 11 cm
 
@@ -107,7 +106,7 @@ def main():
 
     polygon = ("Polygon", "MultiPolygon")
 
-    # One shape for the whole city: nothing on the map asks about a single
+    # One shape for the whole map: nothing on the map asks about a single
     # building, and it halves the file.
     buildings = [part for s, _ in got["building"] if s.geom_type in polygon
                  for part in getattr(s.simplify(0.000006), "geoms", [s.simplify(0.000006)])]

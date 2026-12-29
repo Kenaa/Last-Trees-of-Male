@@ -4,8 +4,8 @@ export type Text = { en?: string; dv?: string }
 export const STATUSES = ['standing', 'lost', 'cutback', 'threatened', 'relocated'] as const
 export type Status = (typeof STATUSES)[number]
 
-export const WARDS = ['henveiru', 'galolhu', 'maafannu', 'machchangolhi', 'villimale', 'hulhumale'] as const
-export type Ward = (typeof WARDS)[number]
+/** One of the wards in island.json. */
+export type Ward = string
 
 export const REASONS = [
   'unknown',
@@ -36,7 +36,7 @@ export type Tree = {
   name?: Text
   place: Text
   ward?: string
-  /** Set only for trees outside Malé City. */
+  /** Set only for trees on an island this app does not cover. */
   island?: string
   lat: number | null
   lng: number | null

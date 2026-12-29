@@ -527,3 +527,61 @@ describe('the photo store', () => {
     expect(google.props.has('PHOTO_DROPS')).toBe(false)
   })
 })
+
+describe('another island', () => {
+  const island = {
+    name: { en: 'Test Island' }, repository: 'someone/Test-Island', address: 'https://someone.github.io/Test-Island/', photos: 'https://photos.example',
+    code: 'TST', otherCodes: [], wards: [],
+  }
+  const other = () => {
+    const google = makeGoogle({ repository: island.repository, island: island as never, register: '{"version":1,"updated":"","trees":[]}' })
+    google.asAdmin('setup')
+    google.props.set('GITHUB_TOKEN', 'key')
+    google.props.set('PHOTO_KEY', 'photo-key')
+    return google
+  }
+  it('uses its own name, numbers, repository and photographs', () => {
+    const google = other()
+    // the pin is in Male’, and so is the ward
+    google.post(record({ ward: 'hulhumale' }, [photo]))
+    const [sent] = google.rows('Submissions')
+    expect(sent.ward).toBe('')
+    expect(google.asAdmin('adminDecide', sent.id, true, {})).toEqual({ published: true, problem: '', treeId: 'TST-0001' })
+    expect(google.published().trees.map((t) => t.id)).toEqual(['TST-0001'])
+    expect(google.stored).toEqual(['put photos/TST-0001-1.jpg', 'put photos/TST-0001-1-s.jpg'])
+    expect(google.asAdmin('adminOverview')).toMatchObject({ island: 'Test Island', wards: [] })
+    google.asAdmin('invite_', { email: google.admin, owner: true }, 'Aisha', 'aisha@example.com')
+    expect(google.mail.at(-1)!.body).toContain('Last Trees of Test Island')
+    expect(google.mail.at(-1)!.body).toContain('https://someone.github.io/Test-Island/review/in')
+  })
+  it('is not set up before it says which repository is its own', () => {
+    const google = makeGoogle()
+    google.props.delete('REPO')
+    expect(() => google.asAdmin('setup')).toThrow('REPO')
+    expect(google.props.has('SHEET_ID')).toBe(false)
+  })
+})
+
+describe('the settings in island.json', () => {
+  /** Each request to a script starts afresh. */
+  const forget = (google: ReturnType<typeof makeGoogle>) => {
+    google.asAdmin('eval', 'SETTINGS = null')
+    google.cache.delete('island')
+  }
+  it('still finds the first register, which was set up before REPO was a setting', () => {
+    const google = makeGoogle()
+    google.asAdmin('setup')
+    google.props.delete('REPO')
+    forget(google)
+    google.post(record({}))
+    expect(google.rows('Submissions')[0]).toMatchObject({ ward: 'galolhu' })
+  })
+  it('still takes records while GitHub does not answer', () => {
+    const google = makeGoogle()
+    google.asAdmin('setup')
+    forget(google)
+    google.state.github = 'down'
+    expect(google.post(record({}))).toEqual({ ok: true })
+    expect(google.rows('Submissions')[0]).toMatchObject({ ward: 'galolhu' })
+  })
+})
