@@ -1,0 +1,80 @@
+# Working on the app
+
+What the app is, and how to take part, is in the [README](README.md). This page is for people who change its code.
+
+## Run it
+
+You need Node 22 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Runs the app while you work on it |
+| `npm run typecheck` | Checks the types |
+| `npm test` | Checks the rules, the sending and the Google script |
+| `npm run e2e` | Checks every page in a real browser: both looks, offline, the dashboard and the moderators' pages. It also builds the app with Dhivehi switched on and checks that. |
+| `npm run build` | Makes the finished site in `dist/` |
+
+Settings for a build:
+
+| Name | What it is |
+| --- | --- |
+| `VITE_SUBMIT_URL` | The address of the Google script that receives records. Put it in `.env.production` in this folder and commit that file, because the site is built from what is on GitHub. Without it the app keeps records on the phone and says that sending is not switched on. |
+| `VITE_DHIVEHI` | `on` shows the Dhivehi version and the button for it. It is `off` in `.env.production`. While it is off, Dhivehi links open the same page in English. |
+| `VITE_DONATE_BANK`, `VITE_DONATE_NAME`, `VITE_DONATE_ACCOUNT` | The bank account that receives donations. All three are needed before the account shows. |
+| `VITE_DONATE_NAME_SHOWN` | How the bank shortens the account name, so people recognise it when they send. |
+| `VITE_DONATE_LINK` | An `https://` page that takes donations online. While there is no account or page, the app has no Donate page. |
+| `BASE_PATH` | Where the site lives. `/Last-Trees-of-Male/` unless you set it. Use `/` for a domain of its own. |
+| `SITE_URL` | The full address, for the site map and shared links. |
+
+## Publish it
+
+`.github/workflows/publish.yml` builds the app and puts it online each time something changes on `main`, apart from the guides and the Google script. Approving a tree in the dashboard does that too. It needs one setting on GitHub: **Settings**, **Pages**, **Source**, **GitHub Actions**.
+
+## How it fits together
+
+```
+phone → google/Code.gs → private Sheet and Drive → you or a moderator approve → a commit to public/data → the site
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/pages` | One file for each page |
+| `src/components` | The parts the pages share |
+| `src/lib` | The register, the form's rules, the photographs and the records waiting to be sent |
+| `src/i18n` | Every word, in English and Dhivehi |
+| `public/data/trees.json` | The register. The Google script writes it, so please correct records in the Sheet and not here. |
+| `public/map` | The street map, cut from open data so that it works offline. `tools/build-map.py` makes it. |
+| `google` | The script and dashboard that run in Google, and [how to set them up](google/README.md) |
+
+## Numbers
+
+A tree's number starts with the place it is in: `MLE` for Male’, `HML` for Hulhumale’, `VIL` for Villingili and `MDV` for an island outside the city. The ward decides, and the pin when nobody chose a ward. The airport's island counts with Male’. Each place counts from 1. The Google script gives the numbers (`prefix_` in `google/Code.gs`), a number never changes, and none is used twice.
+
+## The look
+
+- Simple, in lagoon blue. Green is for trees, and red is for ones that were cut down.
+- A list of kinds of tree leads with the Dhivehi name in Latin letters, because more people here know it, with the English name under it. Use the English name most people know, and put others in `also` in `species.json`, so a search still finds them.
+- In the dark, all words are white and buttons are white with dark words.
+- Everything starts and ends on the same two lines, 16 pixels from the edges.
+- A button is as wide as its words. The one that ends a form is larger and in the middle, and in the add form it stays in view. Only two or three buttons that share a row fill it. An icon at the start of a button sits 4 pixels nearer the edge than words do.
+- An icon is a thin line with its shade falling to the lower right. Arrows, crosses and ticks have no shade. There are three sizes, 20, 24 and 28 pixels, and every line is 1.8 pixels thick. Each state of a tree has its own sign, in a circle: green while the tree lives, red once it is gone.
+- A white button on the page has a line around it. A tinted one, on white, has none. A button that is only words is bold and underlined.
+- Faruma is the only font used for Dhivehi. It has no bold, so headings are larger and not heavier.
+
+The browser tests check the white text, the font and the bottom bar, so a change that breaks them does not get through.
+
+## Before Dhivehi is switched on
+
+- Have a native speaker read `src/i18n/dv.ts`.
+- Decide whether the install steps in `src/lib/guide.ts` should be in Dhivehi too. They are only in English.
+- Write the species names that are missing in Thaana, in `src/data/species.json`.
+- Set `VITE_DHIVEHI=on` in `.env.production` and commit it.
+
+## Credits
+
+Photographs are made smaller with MozJPEG, packaged as [@jsquash/jpeg](https://github.com/jamsinclair/jSquash) (Apache 2.0). The map uses © OpenStreetMap contributors, supplied by Overture Maps. English is set in Wix Madefor (SIL Open Font Licence).

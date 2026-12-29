@@ -1,0 +1,54 @@
+name: Publish the app
+
+# Builds the app and puts it online. It runs when something changes on main,
+# which includes each tree approved in the dashboard. To run it by hand, press Run workflow.
+#
+# It needs one setting: Settings, Pages, Source, "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'google/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never stop one half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

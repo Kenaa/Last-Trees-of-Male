@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-dhivehi
+test-results
+playwright-report
+*.local
+.env
+.DS_Store
+Thumbs.db
+*.swp

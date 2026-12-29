@@ -1,0 +1,499 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant lang-dv (&:lang(dv));
+/* Wide screens, and phones held sideways: the bar stands at the side so the page keeps its height. */
+@custom-variant max-side {
+  @media (width < 64rem) and (orientation: portrait), (width < 64rem) and (height >= 30rem) {
+    @slot;
+  }
+}
+/* Very large text leaves no room to lay things over the map, so there they follow one another and the page scrolls. */
+@custom-variant tight {
+  @media (width < 64rem) and (orientation: portrait), (width < 64rem) and (height >= 30rem) {
+    @container map ((height < 29rem) or (width < 18rem)) {
+      @slot;
+    }
+  }
+}
+@custom-variant side {
+  @media (width >= 64rem), (orientation: landscape) and (height < 30rem) {
+    @slot;
+  }
+}
+
+/* Faruma is the only face used for Dhivehi. It has one weight, so headings stand out by size. */
+@font-face {
+  font-family: Faruma;
+  src: url('./fonts/faruma.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+0780-07BF, U+060C, U+061B, U+061F, U+200C-200F;
+}
+@font-face {
+  font-family: Madefor;
+  src: url('./fonts/madefor.woff2') format('woff2-variations');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Madefor;
+  src: url('./fonts/madefor-ext.woff2') format('woff2-variations');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB;
+}
+/* The same face with its baseline raised. Faruma hangs lower than Latin type, so this centres Dhivehi lines in their boxes. */
+@font-face {
+  font-family: 'Madefor for Dhivehi';
+  src: url('./fonts/madefor.woff2') format('woff2-variations');
+  font-weight: 400 800;
+  font-display: swap;
+  ascent-override: 91%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light;
+  --page: #d9f0f2;
+  --ground: #f4fafa;
+  --card: #ffffff;
+  --soft: #e8f5f6;
+  --selected: #c2e6ea;
+  --ink: #05222b;
+  --muted: #21434d;
+  --action: #06576a;
+  --on-action: #ffffff;
+  --bar: #06576a;
+  --on-bar: #ffffff;
+  --leaf: #13704f;
+  --on-leaf: #ffffff;
+  --lost: #d43a22;
+  --on-lost: #ffffff;
+  --warn: #b4500a;
+  --warn-text: #a04508;
+  --field: #466872;
+  --rule: #bad7dc;
+  --idle: #a5cad1;
+  /* the shade that icons throw: on white, and on a tint */
+  --shade: #a9dfe6;
+  --shade-deep: #83c5cf;
+  /* the sea in lib/map-style.ts */
+  --sea: #a9dfe6;
+  --sea-satellite: #0b2f45;
+}
+/* The notch of a phone held sideways, on the side where a line of text starts and the side where it ends. */
+:root {
+  --edge-start: env(safe-area-inset-left, 0px);
+  --edge-end: env(safe-area-inset-right, 0px);
+  /* Under the words of the bottom bar. On an iPhone they stand just clear of the line at the foot of the screen, not above its whole safe area. */
+  --bar-foot: max(0.625rem, env(safe-area-inset-bottom, 0px) - 0.75rem);
+  --bar-height: calc(4.375rem + var(--bar-foot));
+  --search-gap: 0.75rem;
+}
+/* An installed iPhone app already starts a little below the Dynamic Island, so the search bar needs less room of its own.
+   Not under 5 pixels: iOS looks for the colour of the strip behind the clock 4 pixels down. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --search-gap: 0.3125rem;
+    }
+  }
+}
+[dir='rtl'] {
+  --edge-start: env(safe-area-inset-right, 0px);
+  --edge-end: env(safe-area-inset-left, 0px);
+}
+/*
+ * Buttons and boxes are leaves: two round corners and two sharp ones. A leaf points the other way in Dhivehi,
+ * and where "flip" is set. The signs for trees are always circles, so they are not here.
+ */
+:root,
+[dir='rtl'] .flip {
+  --r-ctl: 1.5rem 0.25rem;
+  --r-chip: 1.125rem 0.1875rem;
+  --r-icon: 1.25rem 0.25rem;
+  --r-field: 1.125rem 0.1875rem;
+  --r-panel: 1.625rem 0.375rem;
+  --r-sheet: 1.75rem 0.375rem 0 0;
+  --r-tab: 0.875rem 0.1875rem;
+}
+[dir='rtl'],
+[dir='ltr'] .flip {
+  --r-ctl: 0.25rem 1.5rem;
+  --r-chip: 0.1875rem 1.125rem;
+  --r-icon: 0.25rem 1.25rem;
+  --r-field: 0.1875rem 1.125rem;
+  --r-panel: 0.375rem 1.625rem;
+  --r-sheet: 0.375rem 1.75rem 0 0;
+  --r-tab: 0.1875rem 0.875rem;
+}
+/* In the dark every word is white and every button is white. Only trees are green, and only lost ones are red. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0e2a34;
+  --ground: #031319;
+  --card: #163844;
+  --soft: #214957;
+  --selected: #285a69;
+  --ink: #ffffff;
+  --muted: #ffffff;
+  --action: #ffffff;
+  --on-action: #031319;
+  --bar: #0b4555;
+  --on-bar: #ffffff;
+  --leaf: #4fd396;
+  --on-leaf: #04150f;
+  --lost: #ff7d66;
+  --on-lost: #1d0601;
+  --warn: #ff9a4d;
+  --warn-text: #ffffff;
+  --field: #ffffff;
+  --rule: #44707e;
+  --idle: #44707e;
+  --shade: #37788a;
+  --shade-deep: #3f8a9e;
+  --sea: #05303d;
+}
+/* In the dark a record on a phone has the colour of every other page, and its panels are one step lighter. */
+@media (width < 42rem), (orientation: landscape) and (height < 30rem) {
+  [data-theme='dark']:has([data-card-page]) {
+    --card: var(--page);
+    --soft: #193d49;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-ground: var(--ground);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-selected: var(--selected);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-bar: var(--bar);
+  --color-on-bar: var(--on-bar);
+  --color-leaf: var(--leaf);
+  --color-on-leaf: var(--on-leaf);
+  --color-lost: var(--lost);
+  --color-on-lost: var(--on-lost);
+  --color-warn: var(--warn);
+  --color-warn-text: var(--warn-text);
+  --color-field: var(--field);
+  --color-rule: var(--rule);
+  --color-idle: var(--idle);
+  --color-sea: var(--sea);
+  --color-transparent: transparent;
+}
+
+@layer base {
+  html {
+    font-family: Madefor, Faruma, system-ui, sans-serif;
+    font-weight: 500;
+    font-synthesis-weight: none;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: var(--page);
+    color: var(--ink);
+    /* keeps whatever the keyboard is on above the bar, and above the line that can sit over it */
+    @variant max-side {
+      scroll-padding-bottom: calc(5rem + var(--bar-height));
+    }
+    /* and above the button that stays at the foot of the form */
+    @variant side {
+      scroll-padding-bottom: 6rem;
+    }
+    /* A page that fits the screen stays still, where an iPhone would let it bounce. */
+    &:has([data-form-page], [data-short]) {
+      overscroll-behavior-y: none;
+    }
+    /* A record is one card from edge to edge, so what shows when a finger pulls it past its end is the card too. */
+    @media (width < 42rem), (orientation: landscape) and (height < 30rem) {
+      &:has([data-card-page]) {
+        background: var(--card);
+      }
+    }
+    /* A page that ends in another colour than it starts in can't match both when an iPhone lets it bounce. */
+    @supports (-webkit-touch-callout: none) {
+      &:has([data-two-colours]) {
+        overscroll-behavior-y: none;
+      }
+    }
+    /* A form with its own row at the top and the bottom. */
+    &:has([data-form-page]) {
+      scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px));
+      @variant max-side {
+        scroll-padding-bottom: calc(6rem + var(--bar-height));
+      }
+    }
+  }
+  :lang(dv) {
+    font-family: 'Madefor for Dhivehi', Faruma, system-ui, sans-serif;
+    line-height: 1.6;
+    letter-spacing: 0;
+  }
+  :lang(en),
+  :lang(dv-Latn) {
+    font-family: Madefor, Faruma, system-ui, sans-serif;
+  }
+  /* Nothing moves behind a photograph that is being blurred. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  /* The installed map fills the screen, so a finger moves the map and never the whole page. */
+  @media (display-mode: standalone) {
+    html:has([data-fills-screen]) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+  }
+  body {
+    margin: 0;
+    /* a finger can still pull the page down to load it again */
+    @media (pointer: fine) {
+      overscroll-behavior-y: none;
+    }
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* The add button and the other filled ones are dark in the light look, and white in the dark. */
+  .bg-action,
+  .btn-main {
+    --shade: #2a7f91;
+    [data-theme='dark'] & {
+      --shade: #a9dfe6;
+    }
+  }
+  .btn,
+  .btn-main,
+  .btn-plain {
+    @apply flex min-h-14 w-full items-center justify-center gap-2 rounded-(--r-ctl) px-5 text-center text-lg font-bold;
+  }
+  /* deletes, hides or rejects: the light look's orange in both, so that the words are white in both */
+  .btn-warn {
+    background: #b4500a;
+    color: #ffffff;
+  }
+  .btn-main {
+    @apply bg-action text-on-action;
+  }
+  .btn-plain {
+    @apply bg-card text-ink;
+  }
+  /* As wide as its words. For a button in a page. */
+  .btn-fit {
+    @apply min-h-12 w-fit max-w-full self-start text-base;
+  }
+  /* An icon looks lighter than words, so one that starts a button sits nearer the edge. The button keeps its width. */
+  .btn-fit:has(> svg:first-child) {
+    @apply ps-4 pe-6;
+  }
+  /* A button that is only words, for the lesser choice beside a real one. It starts on the same line as the text around it. */
+  .btn-text {
+    @apply inline-flex min-h-11 items-center rounded-(--r-tab) text-base font-bold text-ink underline;
+  }
+  /* The button that ends a form: as wide as its words too, but larger, because it is the one to look for. */
+  .btn-end {
+    @apply min-w-32 w-fit max-w-full self-center px-8;
+  }
+  .round {
+    @apply flex size-12 shrink-0 items-center justify-center rounded-(--r-icon) bg-card text-ink;
+  }
+  .title {
+    @apply m-0 py-1 text-[2rem] leading-[2.5rem] font-extrabold tracking-[-0.01em] text-balance;
+  }
+  .title:lang(dv) {
+    @apply py-0 leading-[3rem];
+  }
+  .chip {
+    @apply flex h-11 shrink-0 items-center gap-2 rounded-(--r-chip) border-[1.5px] border-field bg-card px-3.5 text-base font-bold whitespace-nowrap text-ink aria-pressed:border-action aria-pressed:bg-action aria-pressed:text-on-action;
+  }
+  /* White buttons have a line around them. Tinted ones, on white, do not. */
+  .chip.bg-soft {
+    border-color: transparent;
+  }
+  /* The field over the boxes for a code: it takes the touch and the typing, and the boxes show the digits. */
+  .code-input,
+  .code-input:autofill {
+    @apply m-0 border-0 bg-transparent p-0 text-base outline-none;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: transparent;
+    /* a filled-in field would get the browser's own yellow, which covers the boxes */
+    transition: background-color 0s 100000s;
+  }
+  .code-input::selection {
+    background: transparent;
+  }
+  .field {
+    @apply min-h-13 w-full rounded-(--r-field) border-[1.5px] border-field bg-card px-4 text-lg text-ink;
+  }
+  /* A choice with a second name under it needs room, and a line to keep it apart from the next one. */
+  .picker-two {
+    @apply relative py-3;
+  }
+  .picker-two:not(:last-child) {
+    @apply mb-px after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-rule;
+  }
+  .field:focus-within,
+  .field[data-focused] {
+    outline: 3px solid var(--ink);
+    outline-offset: 1px;
+  }
+  /* Drawn here so an empty box is as easy to see as a full one, in the dark too. */
+  .tick,
+  .dot {
+    appearance: none;
+    margin: 0;
+    flex-shrink: 0;
+    border: 2px solid var(--field);
+    background: var(--card);
+    cursor: pointer;
+  }
+  .tick:checked {
+    border-color: var(--action);
+    background: var(--action);
+  }
+  .tick:checked::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--on-action);
+    clip-path: polygon(14% 50%, 27% 37%, 43% 53%, 74% 21%, 87% 34%, 43% 79%);
+  }
+  .dot {
+    border-radius: 50%;
+  }
+  .dot:checked {
+    border: 7px solid var(--action);
+    background: var(--on-action);
+  }
+  .panel {
+    @apply rounded-(--r-panel) bg-card p-4;
+  }
+  .chips {
+    @apply flex flex-wrap gap-2 px-4;
+  }
+  /* A button that sits on the map or a photograph has to stand out from whatever is behind it. */
+  .float {
+    border: 1.5px solid var(--field);
+  }
+  [data-theme='dark'] .float {
+    --shade: #a9dfe6;
+    background: var(--action);
+    color: var(--on-action);
+  }
+  /* Everything that can be pressed answers the finger at once. In the bottom bar only the leaf around the icon does. */
+  .btn,
+  .btn-main,
+  .btn-plain,
+  .btn-text,
+  .round,
+  .chip,
+  .press,
+  .tab > :first-child {
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+  /* Without this an iPhone takes a slow press for the start of a drag or of selecting text, and the press is lost. */
+  .btn,
+  .btn-main,
+  .btn-plain,
+  .btn-text,
+  .round,
+  .chip,
+  .press,
+  .tab {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .btn:active,
+  .btn-main:active,
+  .btn-plain:active,
+  .btn-text:active,
+  .round:active,
+  .chip:active,
+  .press:active,
+  .tab:active > :first-child {
+    transform: scale(0.97);
+    box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 16%, transparent);
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:active),
+    .btn-main:hover:not(:active),
+    .btn-plain:hover:not(:active),
+    .btn-text:hover:not(:active),
+    .round:hover:not(:active),
+    .chip:hover:not(:active),
+    .press:hover:not(:active),
+    .tab:hover:not(:active) > :first-child {
+      box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 8%, transparent);
+    }
+  }
+}
+
+/* Faruma has one weight. Bold figures beside it would look like a mistake, so size does the work in Dhivehi. Dhivehi in Latin letters is in our own font, which has a bold. */
+:lang(dv):not(:lang(dv-Latn)) {
+  font-weight: 500;
+}
+
+.maplibregl-canvas:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .tick,
+  .dot {
+    appearance: auto;
+  }
+  .chip,
+  .btn,
+  .round,
+  .panel {
+    border: 1px solid;
+  }
+  .chip:has(:checked) {
+    outline: 3px solid Highlight;
+  }
+}
