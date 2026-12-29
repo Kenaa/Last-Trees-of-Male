@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { AtollMap, TreeSign } from '../components/AtollMap'
+import { AtollMap, seaClass, TreeSign } from '../components/AtollMap'
 import { Icon } from '../components/Icon'
-import { LoadFailed, Loading, PageHeadBack } from '../components/Shell'
+import { LoadFailed, PageHeadBack } from '../components/Shell'
 import { ADDRESS, ISLAND_NAME } from '../config'
 import { useLanguage } from '../i18n'
-import { countTrees, findIslands, isHere, keyOf, loadAtolls, loadDirectory, type Atoll, type Directory, withOwn, type Joined } from '../lib/directory'
+import { countTrees, findIslands, halves, isHere, keyOf, loadAtolls, loadDirectory, loadShared, wholeName, type Atoll, type Directory, withOwn, type Joined } from '../lib/directory'
 import { usePage, useRegister } from '../lib/hooks'
 
 /** Every inhabited island, atoll by atoll, and the way to the apps of the ones that have joined. */
@@ -15,17 +15,37 @@ export default function AtollsPage() {
   const [failed, setFailed] = useState(false)
   const load = useCallback(() => {
     setFailed(false)
-    Promise.all([loadAtolls(), loadDirectory()]).then(([atolls, directory]) => setFound({ atolls, directory: withOwn(directory, atolls) }), () => setFailed(true))
+    let still = true
+    const show = (atolls: Atoll[], directory: Directory) => still && setFound({ atolls, directory: withOwn(directory, atolls) })
+    const atolls = loadAtolls()
+    const own = Promise.all([atolls, loadDirectory()]).then(([all, directory]) => show(all, directory), () => still && setFailed(true))
+    // the shared list can be newer, and comes in when it is there
+    void Promise.all([atolls, loadShared(), own]).then(([all, directory]) => directory && show(all, directory), () => null)
+    return () => void (still = false)
   }, [])
-  useEffect(load, [load])
+  useEffect(() => load(), [load])
+  const [query] = useSearchParams()
   if (found) return <Atolls {...found} />
+  // the same frame as the page itself, so nothing moves when the map comes
+  const code = query.get('atoll')
+  const inAtoll = Boolean(code)
+  const whole = code ? wholeName({ code, name: '' }) : t('atolls.title')
   return (
-    <>
-      <PageHeadBack from="/about" title={t('atolls.title')} />
-      {failed ? <LoadFailed retry={load} /> : <Loading />}
-    </>
+    <div className={FRAME}>
+      <PageHeadBack from="/about" title={whole} />
+      {failed ? (
+        <LoadFailed retry={load} />
+      ) : (
+        <>
+          {inAtoll ? whole && <div className="h-14" /> : <div className="px-4 pb-3"><div className="field" /></div>}
+          <div className={seaClass(inAtoll)}><p role="status" className="appear-late m-0 p-4 text-center">{t('loading')}</p></div>
+        </>
+      )}
+    </div>
   )
 }
+
+const FRAME = 'mx-auto flex min-h-[calc(100dvh-var(--bar-height))] max-w-2xl flex-col side:min-h-dvh'
 
 function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }) {
   const { t } = useLanguage()
@@ -35,12 +55,14 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
   const joined = useMemo(() => new Map(directory.islands.map((line) => [line.at, line])), [directory])
   const atoll = atolls.find(({ code }) => code === query.get('atoll'))
   const island = atoll?.islands.find(([name]) => name === query.get('island'))?.[0]
-  const heading = usePage(atoll?.name ?? t('atolls.title'))
-  const shown = useRef(atoll)
+  const parts = halves(atolls).find((all) => atoll && all.includes(atoll)) ?? []
+  const whole = atoll && wholeName(atoll)
+  const heading = usePage(whole ?? t('atolls.title'))
+  const shown = useRef(whole)
   useEffect(() => {
-    if (shown.current !== atoll) heading.current?.focus({ preventScroll: true })
-    shown.current = atoll
-  }, [atoll, heading])
+    if (shown.current !== whole) heading.current?.focus({ preventScroll: true })
+    shown.current = whole
+  }, [whole, heading])
   const open = (to: Atoll, name?: string) => {
     setText('')
     setQuery({ atoll: to.code, ...(name && { island: name }) })
@@ -54,8 +76,17 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
   const results = useMemo(() => findIslands(atolls, text), [atolls, text])
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-var(--bar-height))] max-w-2xl flex-col side:min-h-dvh">
-      <PageHeadBack key={atoll?.code ?? ''} from={atoll ? '/atolls' : '/about'} ref={heading} title={atoll?.name ?? t('atolls.title')} />
+    <div className={FRAME}>
+      <PageHeadBack key={whole ?? ''} from={atoll ? '/atolls' : '/about'} ref={heading} title={whole ?? t('atolls.title')} />
+      {parts.length > 1 && (
+        <div className="grid grid-cols-2 gap-2 px-4 pb-3">
+          {parts.map((part, i) => (
+            <button key={part.code} type="button" className="chip h-auto min-h-11 justify-center px-2 whitespace-normal" aria-pressed={part === atoll} onClick={() => setQuery({ atoll: part.code }, { replace: true })}>
+              {t(i ? 'atolls.south' : 'atolls.north', { name: part.name })}
+            </button>
+          ))}
+        </div>
+      )}
       {!atoll && (
         <div className="relative px-4 pb-3">
           <input type="search" className="field" placeholder={t('atolls.find')} aria-label={t('atolls.find')} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />

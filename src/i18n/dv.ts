@@ -275,6 +275,8 @@ export const dv: Record<Key, string> = {
   'atolls.find': 'ރަށެއް ހޯދާ',
   'atolls.none': 'އެ ނަމުގައި ރަށެއް ނެތް.',
   'atolls.map': 'އަތޮޅުތަކުގެ ޗާޓު',
+  'atolls.north': '{name}، އުތުރު',
+  'atolls.south': '{name}، ދެކުނު',
   'atolls.here': 'މިއީ މި ރަށް',
   'atolls.joined': 'ރެކޯޑެއް އެބައޮތް',
   'atolls.notJoined': 'އަދި ރެކޯޑެއް ނެތް',

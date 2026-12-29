@@ -1,7 +1,7 @@
 import { test as plain } from '@playwright/test'
 import { expect, looksRight, register, test, useRegister } from './helpers'
 
-const PAGES = ['', 'register', 'lost', 'tree/MLE-0001', 'about', 'atolls', 'atolls?atoll=B', 'atolls?atoll=B&island=Eydhafushi', 'islands', 'contact?tree=MLE-0001', 'add', 'add?step=2', 'add?step=3&change=MLE-0001', 'add?step=4', 'sent?as=waiting', 'waiting', 'moderators', 'donate', 'nowhere']
+const PAGES = ['', 'register', 'lost', 'tree/MLE-0001', 'about', 'atolls', 'atolls?atoll=B', 'atolls?atoll=B&island=Dharavandhoo', 'islands', 'contact?tree=MLE-0001', 'add', 'add?step=2', 'add?step=3&change=MLE-0001', 'add?step=4', 'sent?as=waiting', 'waiting', 'moderators', 'donate', 'nowhere']
 
 for (const colorScheme of ['light', 'dark'] as const)
   for (const lang of ['en', 'dv'] as const)

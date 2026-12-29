@@ -10,6 +10,47 @@ export type Directory = { join: string; islands: Joined[] }
 
 export const keyOf = (atoll: Pick<Atoll, 'code'>, name: string) => `${atoll.code}/${name}`
 export const unit = (lat: number, lng: number): [number, number] => [(lng - 72.5) * 1000, (7.2 - lat) * 1000]
+
+/** Atolls that are run as a north and a south half, by the name of the whole. Names: the atolls' official Dhivehi names. */
+const WHOLE: [name: string, north: string, south: string][] = [
+  ['Thiladhunmathi', 'HA', 'HDh'],
+  ['Miladhunmadulu', 'Sh', 'N'],
+  ['Maalhosmadulu', 'R', 'B'],
+  ['Ari', 'AA', 'ADh'],
+  ['Nilandhe', 'F', 'Dh'],
+  ['Huvadhu', 'GA', 'GDh'],
+]
+const wholeOf = ({ code }: Pick<Atoll, 'code'>) => WHOLE.find(([, north, south]) => code === north || code === south)
+export const wholeName = (atoll: Pick<Atoll, 'code' | 'name'>) => wholeOf(atoll)?.[0] ?? atoll.name
+/** The atolls, with the two halves of one together, north first. */
+export function halves(atolls: Atoll[]): Atoll[][] {
+  return atolls.flatMap((atoll) => {
+    const whole = wholeOf(atoll)
+    if (!whole) return [[atoll]]
+    const south = atolls.find(({ code }) => code === whole[2])
+    return atoll.code === whole[1] ? [south ? [atoll, south] : [atoll]] : atolls.some(({ code }) => code === whole[1]) ? [] : [[atoll]]
+  })
+}
+
+/** The outline of each inhabited island, in the order of `islands`. Null where the map has none, or where two islands share one. */
+export function landOf({ islands, land }: Pick<Atoll, 'islands' | 'land'>): (string | null)[] {
+  const shapes = land.split('M').filter(Boolean).map((part) => {
+    const n = (part.match(/-?[\d.]+/g) ?? []).map(Number)
+    return { d: `M${part}`, points: n.flatMap((x, i) => (i % 2 ? [] : [[x, n[i + 1]]])) }
+  })
+  const found = islands.map(([, lat, lng]) => {
+    const [x, y] = unit(lat, lng)
+    const around = shapes.find(({ points }) => points.reduce((inside, [x2, y2], i) => {
+      const [x1, y1] = points.at(i - 1)!
+      return y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !inside : inside
+    }, false))
+    if (around) return around.d
+    const near = shapes.map(({ d, points }) => ({ d, far: Math.min(...points.map(([a, b]) => Math.hypot(a - x, b - y))) })).sort((a, b) => a.far - b.far)[0]
+    return near && near.far < 4 ? near.d : null
+  })
+  return found.map((d) => (found.filter((other) => other === d).length > 1 ? null : d))
+}
+
 export const isHere = (joined?: Joined) => joined?.address === ADDRESS
 
 /** Only full https addresses, so a mistake in the list can never put anything else behind a button. */
@@ -55,17 +96,13 @@ export function loadAtolls() {
   return atolls
 }
 
-/** The shared list, or the copy that came with this app. */
-export async function loadDirectory(): Promise<Directory> {
-  const own = asset('data/islands.json')
-  if (new URL(own, ADDRESS).href !== DIRECTORY) {
-    try {
-      return readDirectory(await get(DIRECTORY, 5_000))
-    } catch {
-      // no signal, or the list has moved
-    }
-  }
-  return readDirectory(await get(own))
+const OWN = asset('data/islands.json')
+/** The copy of the list that came with this app. It is there at once, so the map does not wait for another site. */
+export const loadDirectory = async () => readDirectory(await get(OWN))
+/** The shared list, or null when this app has it already, there is no signal, or the list has moved. */
+export async function loadShared(): Promise<Directory | null> {
+  if (new URL(OWN, ADDRESS).href === DIRECTORY) return null
+  return get(DIRECTORY).then(readDirectory).catch(() => null)
 }
 
 /** An island's app can be online before it is on the shared list. It still knows its own island, unless two have that name. */

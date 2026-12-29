@@ -162,7 +162,7 @@
   --shade-deep: #3f8a9e;
   --sea: #05303d;
   --reef: #1b6b7c;
-  --sand: #d5eef1;
+  --sand: #6fb0be;
   --branch: #ffffff;
 }
 /* In the dark a record on a phone has the colour of every other page, and its panels are one step lighter. */
@@ -406,6 +406,13 @@
   .panel {
     @apply rounded-(--r-panel) bg-card p-4;
   }
+  .appear {
+    animation: appear 0.2s ease-out;
+  }
+  /* A wait this short needs no words. */
+  .appear-late {
+    animation: appear 0.2s ease-out 0.4s backwards;
+  }
   .chips {
     @apply flex flex-wrap gap-2 px-4;
   }
@@ -480,6 +487,11 @@
   outline-offset: -3px;
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

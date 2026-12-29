@@ -14,7 +14,7 @@ You need a computer for the setup. After that, everything can be done on a phone
 ## 1. Make your copy
 
 1. On this page, choose **Use this template**, then **Create a new repository**.
-2. Name it after your island, such as `last-trees-of-eydhafushi`, and make it **Public**.
+2. Name it after your island, such as `last-trees-of-dharavandhoo`, and make it **Public**.
 3. In your copy, open **Settings**, **Pages**, and set **Source** to **GitHub Actions**.
 
 ## 2. Describe your island
@@ -25,8 +25,8 @@ Open `island.json` and choose the pencil. Fill in:
 | --- | --- |
 | `name` | The island's name after `en`, as people there write it. `dv` is for later, when the app has Dhivehi. |
 | `about` | One or two sentences that open the About page |
-| `repository` | Your account and the name of your copy: `account/last-trees-of-eydhafushi` |
-| `address` | `https://account.github.io/last-trees-of-eydhafushi/`, with the slash at the end |
+| `repository` | Your account and the name of your copy: `account/last-trees-of-dharavandhoo` |
+| `address` | `https://account.github.io/last-trees-of-dharavandhoo/`, with the slash at the end |
 | `photos` | Where the photographs will be. You get this address in step 4. |
 | `map` | Four boxes and a point, explained below |
 | `code` | Your three letters |

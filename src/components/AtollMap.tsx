@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLanguage } from '../i18n'
-import { isHere, keyOf, unit, type Atoll, type Joined, type Place } from '../lib/directory'
+import { halves, isHere, keyOf, landOf, unit, wholeName, type Atoll, type Joined, type Place } from '../lib/directory'
 import { SIGNS } from '../lib/mark'
 
 type Props = {
@@ -15,7 +15,7 @@ type Size = { w: number; h: number }
 type View = { s: number; x: number; y: number }
 
 /** Atolls whose names stand to the left of the chain. The others stand to the right. */
-const LEFT = new Set(['HA', 'Sh', 'R', 'B', 'AA', 'ADh', 'F', 'Dh', 'Th', 'GDh'])
+const LEFT = new Set(['HA', 'R', 'AA', 'F', 'Th', 'GA', 'S'])
 const LABEL = '700 13px Madefor, sans-serif'
 
 /** Fits a box of map units into the space, with room left at the top, the sides and the bottom. */
@@ -23,15 +23,18 @@ function fit([x0, y0, x1, y1]: number[], { w, h }: Size, top: number, side: numb
   const s = Math.max(0.001, Math.min((w - 2 * side) / (x1 - x0), (h - top - bottom) / (y1 - y0)))
   return { s, x: (w - s * (x1 + x0)) / 2, y: top + (h - top - bottom - s * (y1 - y0)) / 2 - s * y0 }
 }
-const middle = (atoll: Atoll) => {
-  const all = atoll.islands.map(([, lat, lng]) => unit(lat, lng))
-  return [0, 1].map((i) => all.reduce((sum, p) => sum + p[i], 0) / all.length)
+const middle = (all: Atoll[]) => {
+  const at = all.flatMap(({ islands }) => islands.map(([, lat, lng]) => unit(lat, lng)))
+  return [0, 1].map((i) => at.reduce((sum, p) => sum + p[i], 0) / at.length)
 }
 
-/** The whole country, or one atoll of it. The atolls are the trunk of a tree, and each name is a branch with a leaf. */
+/** The sea the map is drawn on. It has its full size from the start, so nothing moves when the map comes. */
+export const seaClass = (atoll: boolean) => `relative overflow-hidden bg-sea ${atoll ? 'h-[52dvh] min-h-80' : 'min-h-[29rem] flex-1'}`
+
+/** The whole country, or one atoll of it. The atolls are the trunk of a tree, and each name is a branch. */
 export function AtollMap(props: Props) {
   const { t } = useLanguage()
-  const { atolls, atoll } = props
+  const { atolls, atoll, joined } = props
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size | null>(null)
   useLayoutEffect(() => {
@@ -40,30 +43,38 @@ export function AtollMap(props: Props) {
     const watch = new ResizeObserver(look)
     watch.observe(box.current!)
     return () => watch.disconnect()
-  }, [])
+  }, [atoll])
 
   const view = useMemo(() => {
     if (!size) return null
     if (!atoll) return fit([45, 90, 1275, 7910], size, 12, 0, 12)
     const all = atoll.islands.map(([, lat, lng]) => unit(lat, lng))
     const [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])]
-    return fit([Math.min(...xs) - 45, Math.min(...ys) - 45, Math.max(...xs) + 45, Math.max(...ys) + 45], size, 24, 64, 28)
-  }, [size, atoll])
+    const view = fit([Math.min(...xs) - 45, Math.min(...ys) - 45, Math.max(...xs) + 45, Math.max(...ys) + 45], size, 24, 64, 28)
+    // moves the atoll aside where that lets a joined island's tag stand in the open sea to its east
+    const over = atoll.islands.map(([name], i) => (joined.has(keyOf(atoll, name)) ? view.x + xs[i] * view.s + 18 + tagWidth(name) - size.w : 0))
+    return { ...view, x: view.x - Math.max(0, Math.min(Math.max(...over), view.x + Math.min(...xs) * view.s - 36)) }
+  }, [size, atoll, joined])
 
   return (
     // the names are only in Latin letters, and west is on the left in every language
-    <div ref={box} role="group" aria-label={t('atolls.map')} lang="en" dir="ltr" className={`relative overflow-hidden bg-sea ${atoll ? 'h-[52dvh] min-h-80' : 'min-h-[29rem] flex-1'}`}>
-      <svg aria-hidden="true" className="absolute inset-0 size-full">
-        <g style={view ? { transform: `translate(${view.x}px,${view.y}px) scale(${view.s})` } : { opacity: 0 }} className="origin-top-left transition-transform duration-500 ease-out">
-          {atolls.map((a) => (
-            <g key={a.code} className="transition-opacity" opacity={atoll && atoll !== a ? 0.35 : 1}>
-              <path d={a.reef} vectorEffect="non-scaling-stroke" className="fill-(--reef) stroke-(--reef)" />
-              <path d={a.land} vectorEffect="non-scaling-stroke" className="fill-(--sand) stroke-(--sand)" />
+    <div ref={box} role="group" aria-label={t('atolls.map')} lang="en" dir="ltr" className={seaClass(Boolean(atoll))}>
+      {size && view && (
+        // shapes and names come together, already in their places
+        <div key={atoll?.code ?? ''} className="appear absolute inset-0">
+          <svg aria-hidden="true" className="absolute inset-0 size-full">
+            <g transform={`translate(${view.x} ${view.y}) scale(${view.s})`}>
+              {atolls.map((a) => (
+                <g key={a.code} opacity={atoll && atoll !== a ? 0.35 : 1}>
+                  <path d={a.reef} vectorEffect="non-scaling-stroke" className="fill-(--reef) stroke-(--reef)" />
+                  <path d={a.land} vectorEffect="non-scaling-stroke" className="fill-(--sand) stroke-(--sand)" />
+                </g>
+              ))}
             </g>
-          ))}
-        </g>
-      </svg>
-      {size && view && (atoll ? <Islands {...props} atoll={atoll} size={size} view={view} /> : <Atolls {...props} size={size} view={view} />)}
+          </svg>
+          {atoll ? <Islands {...props} atoll={atoll} size={size} view={view} /> : <Atolls {...props} size={size} view={view} />}
+        </div>
+      )}
       <a href="https://www.openstreetmap.org/copyright" className="absolute end-1.5 bottom-0.5 text-[0.6875rem] text-ink no-underline">© OpenStreetMap</a>
     </div>
   )
@@ -72,45 +83,52 @@ export function AtollMap(props: Props) {
 function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; view: View }) {
   const { t } = useLanguage()
   const branches = useMemo(() => {
-    const all = atolls.map((atoll) => ({ atoll, at: middle(atoll) })).sort((a, b) => a.at[1] - b.at[1])
+    // the half with your island, or with one that has joined, is the one to see first
+    const some = (test: (line?: Joined) => unknown) => (atoll: Atoll) => atoll.islands.some(([name]) => test(joined.get(keyOf(atoll, name))))
+    const all = halves(atolls).map((parts) => {
+      const mine = parts.find(some(isHere))
+      const has = parts.filter(some(Boolean))
+      return { parts, mine, has, first: mine ?? has[0] ?? parts[0], at: middle(has.length ? [mine ?? has[0]] : parts) }
+    }).sort((a, b) => a.at[1] - b.at[1])
     return [true, false].flatMap((left) => {
-      const side = all.filter(({ atoll }) => LEFT.has(atoll.code) === left)
-      const gap = Math.min(52, (size.h - 12) / side.length)
+      const side = all.filter(({ parts }) => LEFT.has(parts[0].code) === left)
+      const gap = Math.min(76, (size.h - 20) / side.length)
       const ys: number[] = []
-      side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + gap : gap / 2 + 4)))
-      for (let i = ys.length - 1, next = size.h - 6 + gap / 2; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - gap)
-      return side.map(({ atoll, at }, i) => ({ atoll, left, x: view.x + at[0] * view.s, y: view.y + at[1] * view.s, end: ys[i], gap }))
+      side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + gap : gap / 2 + 2)))
+      for (let i = ys.length - 1, next = size.h - 18 + gap / 2; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - gap)
+      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, x: view.x + at[0] * view.s, y: view.y + at[1] * view.s, end: ys[i], gap }))
     })
-  }, [atolls, size, view])
+  }, [atolls, joined, size, view])
+  const sign = (atoll: Atoll, mine?: Atoll) => <span className={`flex size-5 items-center justify-center rounded-(--r-tab) ${atoll === mine ? 'bg-action text-on-action' : 'bg-leaf text-on-leaf'}`}><TreeSign size={14} /></span>
   return (
     <>
       <svg aria-hidden="true" className="absolute inset-0 size-full">
-        {branches.map(({ atoll, left, x, y, end }) => {
-          const has = atoll.islands.some(([name]) => joined.has(keyOf(atoll, name)))
-          const words = 10 + 34 + 7 + width(atoll.name, '600 14px Madefor, sans-serif') + 6
+        {branches.map(({ parts, has, name, left, x, y, end }) => {
+          const some = has.length > 0
+          const words = 12 + width(name, '700 14px Madefor, sans-serif') + (some && parts.length === 1 ? 26 : 0) + 6
           const to = left ? words : size.w - words
-          return <path key={atoll.code} d={`M${x} ${y}C${(x + to) / 2} ${y} ${(x + to) / 2} ${end} ${to} ${end}`} fill="none" strokeLinecap="round" strokeWidth={has ? 2.6 : 1} opacity={has ? 1 : 0.55} className="stroke-(--branch)" />
+          return <path key={name} d={`M${x} ${y}C${(x + to) / 2} ${y} ${(x + to) / 2} ${end} ${to} ${end}`} fill="none" strokeLinecap="round" strokeWidth={some ? 2.6 : 1} opacity={some ? 1 : 0.55} className="stroke-(--branch)" />
         })}
       </svg>
-      {branches.map(({ atoll, left, end, gap }) => {
-        const all = atoll.islands.map(([name]) => joined.get(keyOf(atoll, name))).filter(Boolean)
-        const here = all.some(isHere)
-        return (
-          <button
-            key={atoll.code}
-            type="button"
-            onClick={() => onAtoll(atoll)}
-            style={{ top: end - gap / 2, height: gap, [left ? 'left' : 'right']: 10 }}
-            className={`press absolute flex items-center gap-[7px] rounded-(--r-tab) text-sm font-semibold whitespace-nowrap text-ink ${left ? '' : 'flex-row-reverse'}`}
-          >
-            <span className={`flex h-7.5 min-w-8.5 items-center justify-center rounded-(--r-tab) border-[3px] px-0.5 text-[0.8125rem] font-bold ${here ? 'border-action bg-action text-on-action' : all.length ? 'border-leaf bg-card' : 'border-card bg-card'}`} aria-hidden="true">{atoll.code}</span>
-            <span>
-              {atoll.name}
-              {all.length > 0 && <span className="sr-only">{here ? t('atolls.here') : t('atolls.joined')}</span>}
-            </span>
-          </button>
-        )
-      })}
+      {branches.map(({ parts, has, mine, first, name, left, end, gap }) => (
+        <button
+          key={name}
+          type="button"
+          onClick={() => onAtoll(first)}
+          // the name is level with the end of its branch, and the two halves are under it
+          style={{ top: end - 12, minHeight: Math.min(gap, 48), [left ? 'left' : 'right']: 12 }}
+          className={`press absolute flex flex-col text-sm leading-6 font-bold whitespace-nowrap text-ink ${left ? 'items-start' : 'items-end'}`}
+        >
+          <span className={`flex items-center gap-1.5 ${left ? '' : 'flex-row-reverse'}`}>
+            {name}
+            {parts.length === 1 && has.length > 0 && sign(first, mine)}
+          </span>
+          {parts.length > 1 && parts.map((atoll) => (
+            <span key={atoll.code} className={`flex items-center gap-1.5 text-[0.8125rem] leading-4 font-medium ${left ? '' : 'flex-row-reverse'}`}> {atoll.name}{has.includes(atoll) && sign(atoll, mine)}</span>
+          ))}
+          {has.length > 0 && <span className="sr-only"> {mine ? t('atolls.here') : t('atolls.joined')}</span>}
+        </button>
+      ))}
     </>
   )
 }
@@ -123,36 +141,59 @@ function width(text: string, font: string) {
   return pen.measureText(text).width
 }
 
-type Spot = { place: Place; x: number; y: number; joined?: Joined; label?: [number, number] }
+const tagWidth = (name: string) => width(name, LABEL) + 34
+
+type Spot = { place: Place; x: number; y: number; joined?: Joined; land: string | null; label?: { x: number; y: number; w: number; h: number } }
 /** Puts each name beside its island where nothing is in the way. Names that don't fit are in the list under the map. */
 function lay(atoll: Atoll, joined: Map<string, Joined>, size: Size, view: View): Spot[] {
+  const land = landOf(atoll)
+  const n = (atoll.land.match(/-?[\d.]+/g) ?? []).map(Number)
+  const shore = n.flatMap((x, i) => (i % 2 ? [] : [[view.x + x * view.s, view.y + n[i + 1] * view.s]]))
   const spots: Spot[] = atoll.islands
-    .map((place) => {
+    .map((place, i) => {
       const [x, y] = unit(place[1], place[2])
-      return { place, x: view.x + x * view.s, y: view.y + y * view.s, joined: joined.get(keyOf(atoll, place[0])) }
+      return { place, x: view.x + x * view.s, y: view.y + y * view.s, land: land[i], joined: joined.get(keyOf(atoll, place[0])) }
     })
     .sort((a, b) => Number(Boolean(a.joined)) - Number(Boolean(b.joined)))
-  const taken = spots.map(({ x, y, joined }) => ((r) => [x - r, y - r, x + r, y + r])(joined ? 19 : 8))
+  const taken = spots.map(({ x, y }) => [x - 7, y - 7, x + 7, y + 7])
   for (const spot of [...spots].reverse()) {
-    const { x, y } = spot
-    const w = width(spot.place[0], LABEL) + 2
-    const r = spot.joined ? 24 : 11
-    const near = r * 0.6
-    const tries: [number, number][] = [[x + r, y - 8], [x - r - w, y - 8], [x - w / 2, y + r - 1], [x - w / 2, y - r - 15], [x + near, y - r - 12], [x - near - w, y - r - 12], [x + near, y + r - 4], [x - near - w, y + r - 4]]
-    spot.label = tries.find(([a, b]) => a > 3 && b > 2 && a + w < size.w - 3 && b + 16 < size.h - 16 && !taken.some((o) => a < o[2] && a + w > o[0] && b < o[3] && b + 16 > o[1]))
-    // an island that has joined is always named
-    if (!spot.label && spot.joined) spot.label = x + r + w < size.w - 3 ? tries[0] : tries[1]
-    if (spot.label) taken.push([spot.label[0], spot.label[1], spot.label[0] + w, spot.label[1] + 16])
+    const { x, y, joined } = spot
+    const w = joined ? tagWidth(spot.place[0]) : width(spot.place[0], LABEL) + 2
+    const h = joined ? 26 : 16
+    // a joined island's tag can stand further off, at the end of a short branch. The place that hides the least land wins.
+    const tries = (joined ? [14, 26, 40, 60] : [10]).flatMap((r) => {
+      const near = r * 0.6
+      return [[x + r, y - h / 2], [x - r - w, y - h / 2], [x - w / 2, y + r], [x - w / 2, y - r - h], [x + near, y - near - h], [x - near - w, y - near - h], [x + near, y + near], [x - near - w, y + near]]
+    })
+    const free = tries
+      .filter(([a, b]) => a > 3 && b > 2 && a + w < size.w - 3 && b + h < size.h - 16 && !taken.some((o) => a < o[2] && a + w > o[0] && b < o[3] && b + h > o[1]))
+      .map(([a, b]) => ({ x: a, y: b, w, h, hides: shore.filter(([p, q]) => p > a && p < a + w && q > b && q < b + h).length }))
+      .sort((one, other) => one.hides - other.hides)
+    spot.label = free[0]
+    if (spot.label) taken.push([spot.label.x, spot.label.y, spot.label.x + w, spot.label.y + h])
   }
   return spots
 }
 
+/** The islands themselves are the marks: people live on the dark ones, and the ones that have joined are green. */
 function Islands({ atoll, joined, island, onIsland, size, view }: Props & { atoll: Atoll; size: Size; view: View }) {
   const { t } = useLanguage()
   const spots = useMemo(() => lay(atoll, joined, size, view), [atoll, joined, size, view])
   return (
     <>
-      {spots.map(({ place: [name], x, y, joined }) => (
+      <svg aria-hidden="true" className="absolute inset-0 size-full">
+        {spots.map(({ place: [name], x, y, joined, land, label }) => {
+          const look = joined && !isHere(joined) ? 'fill-leaf stroke-leaf' : 'fill-(--branch) stroke-(--branch)'
+          return (
+            <g key={name}>
+              {joined && label && <path d={`M${x} ${y}L${Math.max(label.x + 6, Math.min(x, label.x + label.w - 6))} ${Math.max(label.y + 6, Math.min(y, label.y + label.h - 6))}`} strokeWidth="2" className={look} />}
+              {land ? <path d={land} transform={`translate(${view.x} ${view.y}) scale(${view.s})`} vectorEffect="non-scaling-stroke" strokeWidth="2.5" strokeLinejoin="round" className={look} /> : <circle cx={x} cy={y} r="4" className={look} />}
+              {island === name && <circle cx={x} cy={y} r="15" fill="none" strokeWidth="3" className="stroke-ink" />}
+            </g>
+          )
+        })}
+      </svg>
+      {spots.map(({ place: [name], x, y, joined, label }) => (
         <button
           key={name}
           type="button"
@@ -160,22 +201,25 @@ function Islands({ atoll, joined, island, onIsland, size, view }: Props & { atol
           aria-label={`${name}, ${joined ? (isHere(joined) ? t('atolls.here') : t('atolls.joined')) : t('atolls.notJoined')}`}
           onClick={() => onIsland(name)}
           style={{ left: x - 22, top: y - 22 }}
-          className="absolute flex size-11 items-center justify-center"
+          className="absolute size-11 rounded-full"
         >
-          <span className={`flex items-center justify-center ${joined ? 'size-8.5 rounded-(--r-tab) border-2 border-card' : 'size-3 rounded-full border-3 border-(--branch) bg-card'} ${joined ? (isHere(joined) ? 'bg-action text-on-action' : 'bg-leaf text-on-leaf') : ''} ${island === name ? 'outline-4 outline-ink' : ''}`}>
-            {joined && <TreeSign />}
-          </span>
+          {label && (
+            <span
+              style={{ left: label.x - x + 22, top: label.y - y + 22, height: label.h }}
+              className={`absolute flex items-center gap-1 text-[0.8125rem] leading-4 font-bold whitespace-nowrap ${joined ? `rounded-(--r-tab) px-1.5 ${isHere(joined) ? 'bg-action text-on-action' : 'bg-leaf text-on-leaf'}` : 'text-ink [text-shadow:0_0_3px_var(--sea),0_0_3px_var(--sea),0_0_3px_var(--sea)]'}`}
+            >
+              {joined && <TreeSign size={16} />}
+              {name}
+            </span>
+          )}
         </button>
-      ))}
-      {spots.map(({ place: [name], label }) => label && (
-        <span key={name} aria-hidden="true" style={{ left: label[0], top: label[1] }} className="pointer-events-none absolute text-[0.8125rem] leading-4 font-bold whitespace-nowrap text-ink [text-shadow:0_0_3px_var(--sea),0_0_3px_var(--sea),0_0_3px_var(--sea)]">{name}</span>
       ))}
     </>
   )
 }
 
-export const TreeSign = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+export const TreeSign = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={SIGNS.standing.line} />
   </svg>
 )

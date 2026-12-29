@@ -5,6 +5,7 @@ import { PageHead } from '../components/Shell'
 import { TreeMark } from '../components/TreeMark'
 import { APP_URL, DONATE, REPO_URL } from '../config'
 import { useLanguage } from '../i18n'
+import { loadAtolls } from '../lib/directory'
 import { usePage } from '../lib/hooks'
 import { guideFor, type Guide } from '../lib/guide'
 import { install, useInstall } from '../lib/install'
@@ -52,7 +53,7 @@ export default function AboutPage() {
         <Part title={t('about.islandTitle')}>
           <p className="m-0 mb-3">{t('about.island')}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-1">
-            <Link to={to('/atolls')} className="btn-plain btn-fit float no-underline"><Icon name="map" />{t('atolls.open')}</Link>
+            <Link to={to('/atolls')} onPointerDown={() => void loadAtolls().catch(() => null)} className="btn-plain btn-fit float no-underline"><Icon name="map" />{t('atolls.open')}</Link>
             <Link to={to('/islands')} className="btn-text min-h-12">{t('island.title')}</Link>
           </div>
         </Part>

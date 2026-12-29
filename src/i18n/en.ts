@@ -273,6 +273,8 @@ export const en = {
   'atolls.find': 'Find an island',
   'atolls.none': 'No island with that name.',
   'atolls.map': 'Map of the atolls',
+  'atolls.north': '{name}, north',
+  'atolls.south': '{name}, south',
   'atolls.here': 'You are here',
   'atolls.joined': 'Has a register',
   'atolls.notJoined': 'No register yet',
