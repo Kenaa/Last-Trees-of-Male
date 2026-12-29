@@ -254,6 +254,8 @@ export const en = {
   'about.signIn': 'Moderator sign in',
   'about.review': 'To review',
   'about.waiting': '{n} waiting',
+  'about.codeOnly': 'See the code',
+  'about.data': 'See this island’s data',
   'about.code': 'See the code and the data',
   'about.look': 'Appearance',
   'about.lookSystem': 'Same as this device',

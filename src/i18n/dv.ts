@@ -256,6 +256,8 @@ export const dv: Record<Key, string> = {
   'about.signIn': 'މޮޑަރޭޓަރުން ވަންނަ ތަން',
   'about.review': 'ބަލަންޖެހޭ ރެކޯޑު',
   'about.waiting': '{n} ރެކޯޑު މަޑުކޮށްފައި',
+  'about.codeOnly': 'ކޯޑު ބަލާ',
+  'about.data': 'މި ރަށުގެ މަޢުލޫމާތު ބަލާ',
   'about.code': 'ކޯޑާއި ޑޭޓާ ބަލާ',
   'about.look': 'ފެންނަ ގޮތް',
   'about.lookSystem': 'ޑިވައިސްގައި ހުންނަ ގޮތަށް',

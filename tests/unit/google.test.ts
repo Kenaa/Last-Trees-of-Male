@@ -576,6 +576,18 @@ describe('the settings in island.json', () => {
     google.post(record({}))
     expect(google.rows('Submissions')[0]).toMatchObject({ ward: 'galolhu' })
   })
+  it('knows a ward that was added since it last looked, and looks at most once a minute', () => {
+    const google = makeGoogle()
+    google.asAdmin('setup')
+    const island = JSON.parse(google.repo.get('island.json')!.toString())
+    google.post(record({ ward: 'nowhere' }))
+    island.wards.push({ id: 'north', en: 'North' })
+    google.repo.set('island.json', Buffer.from(JSON.stringify(island)))
+    google.post(record({ ward: 'north' }))
+    google.cache.delete('ward')
+    google.post(record({ ward: 'north' }))
+    expect(google.rows('Submissions').map((row) => row.ward)).toEqual(['', '', 'north'])
+  })
   it('still takes records while GitHub does not answer', () => {
     const google = makeGoogle()
     google.asAdmin('setup')

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { PageHead } from '../components/Shell'
 import { TreeMark } from '../components/TreeMark'
-import { DONATE, REPO_URL } from '../config'
+import { APP_URL, DONATE, REPO_URL } from '../config'
 import { useLanguage } from '../i18n'
 import { usePage } from '../lib/hooks'
 import { guideFor, type Guide } from '../lib/guide'
@@ -21,7 +21,7 @@ const LOOKS: [Look, 'about.lookSystem' | 'about.lookLight' | 'about.lookDark'][]
 const LICENCES = [
   ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
   ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
-  ['MIT', `${REPO_URL}/blob/main/LICENSE`],
+  ['MIT', `${APP_URL}/blob/main/LICENSE`],
   ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
 ] as const
 
@@ -127,7 +127,8 @@ export default function AboutPage() {
             {LICENCES.map(([name, href]) => <li key={name}><a href={href} className="inline-flex min-h-11 items-center text-ink underline">{name}</a></li>)}
           </ul>
         </Part>
-        <a href={REPO_URL} className="btn-plain btn-fit float no-underline">{t('about.code')}</a>
+        <a href={APP_URL} className="btn-plain btn-fit float no-underline">{t(REPO_URL === APP_URL ? 'about.code' : 'about.codeOnly')}</a>
+        {REPO_URL !== APP_URL && <a href={REPO_URL} className="btn-text min-h-12">{t('about.data')}</a>}
       </div>
     </div>
   )

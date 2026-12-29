@@ -20,8 +20,9 @@ const isBox = (box) => Array.isArray(box) && box.length === 4 && box.every(Numbe
 const inside = (a, b) => a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]
 const CODE = /^[A-Z]{3}$/
 
-/** What has to be put right in an island.json, in words for the person who fills it in. `directory` is the list of islands that have joined. */
-export function problems(island, directory = { islands: [] }) {
+/** What has to be put right in an island.json, in words for the person who fills it in. `directory` is the list of islands that have joined.
+ * The address of the photographs is only made after the map, so `beforeMap` does not ask for it. */
+export function problems(island, directory = { islands: [] }, beforeMap = false) {
   const wrong = []
   const need = (right, words) => right || wrong.push(words)
   const { name, about, repository, address, photos, map, code, otherCodes, wards } = island ?? {}
@@ -29,7 +30,8 @@ export function problems(island, directory = { islands: [] }) {
   need(isText(about?.en), 'about: write a sentence or two about the island’s trees in English.')
   need(/^[\w.-]+\/[\w.-]+$/.test(repository ?? ''), 'repository: write it like account/repository.')
   need(web(address) && address.endsWith('/'), 'address: write the whole address of the site, starting with https:// and ending with a slash.')
-  need(web(photos) && !photos.endsWith('/'), 'photos: write the address of the photographs, starting with https:// and with no slash at the end.')
+  if (web(address)) need(new URL(address).href === address, 'address: write the part before the first single slash in small letters, and leave out spaces.')
+  need((beforeMap && !photos) || (web(photos) && !photos.endsWith('/')), 'photos: write the address of the photographs, starting with https:// and with no slash at the end.')
 
   const boxes = ['edges', 'cut', 'opensOn'].filter((part) => {
     const right = isBox(map?.[part])
@@ -71,7 +73,7 @@ export async function useIsland(from, to = ROOT, { beforeMap = false } = {}) {
   } catch (error) {
     return [`island.json can't be read. Look for a missing comma or quotation mark. (${error.message})`]
   }
-  const wrong = problems(island, await read(path.join(to, 'public/data/islands.json')))
+  const wrong = problems(island, await read(path.join(to, 'public/data/islands.json')), beforeMap)
   const ready = async (file, words) => read(path.join(from, file)).catch(() => void wrong.push(words))
   const register = await ready('public/data/trees.json', 'public/data/trees.json can’t be read.')
   if (register && !Array.isArray(register.trees)) wrong.push('public/data/trees.json has no list of trees.')

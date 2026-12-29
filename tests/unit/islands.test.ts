@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import list from '../../public/data/islands.json'
 import atolls from '../../public/map/atolls.json'
 import settings from '../../island.json'
-import { findIslands, keyOf, readDirectory, type Atoll } from '../../src/lib/directory'
+import { findIslands, isHere, keyOf, readDirectory, withOwn, type Atoll } from '../../src/lib/directory'
 // @ts-expect-error a plain script
 import { MAPS, problems, useIsland } from '../../tools/use-island.mjs'
 
@@ -24,6 +24,12 @@ describe('the list of islands that have joined', () => {
     const read = (...islands: unknown[]) => readDirectory({ join: 'https://a.example/islands', islands }).islands
     expect(read(line('javascript:alert(1)'), line('http://a.example/'), line('https://me:you@a.example/'), line('x'), line(4), null, line('https://a.example/', 7))).toEqual([])
     expect(read(line('https://a.example/trees'), line('https://b.example/'))).toEqual([{ at: 'B/Eydhafushi', address: 'https://a.example/trees/' }])
+  })
+  it('knows its own island before it is on the list, unless two have that name', () => {
+    const other = { join: 'https://a.example/', islands: [{ at: 'K/Male’ City', address: 'https://b.example/' }] }
+    expect(withOwn(other, all, 'Eydhafushi').islands.filter(isHere)).toMatchObject([{ at: 'B/Eydhafushi' }])
+    expect(withOwn(other, all, 'Thinadhoo')).toEqual(other)
+    expect(withOwn(readDirectory(list), all)).toEqual(readDirectory(list))
   })
   it('refuses something that is not a list', () => {
     for (const other of [null, [], {}, { join: 'https://a.example' }, { join: 'x', islands: [] }]) expect(() => readDirectory(other)).toThrow()
@@ -59,6 +65,9 @@ describe('the starter kit', () => {
     expect(wrong({ code: 'MDV' })).toContain('Choose another')
     expect(wrong({ code: 'eyd' })).toContain('three capital letters')
     expect(wrong({ address: 'https://a.example/b' })).toContain('ending with a slash')
+    expect(wrong({ address: 'https://A.example/b/' })).toContain('small letters')
+    expect(wrong({ photos: '' })).toContain('photos')
+    expect(problems({ ...eydhafushi, photos: '' }, list, true)).toEqual([])
     expect(wrong({ map: { ...eydhafushi.map, centre: { lat: 73.07, lng: 5.1 } } })).toContain('map.centre')
     expect(wrong({ wards: [{ id: 'one', en: 'One' }, { id: 'one', en: 'Two' }] })).toContain('same id')
     expect(problems({}, list).length).toBeGreaterThan(5)

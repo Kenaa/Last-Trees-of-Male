@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AtollMap, TreeSign } from '../components/AtollMap'
 import { Icon } from '../components/Icon'
 import { LoadFailed, Loading, PageHeadBack } from '../components/Shell'
 import { ADDRESS, ISLAND_NAME } from '../config'
 import { useLanguage } from '../i18n'
-import { countTrees, findIslands, isHere, keyOf, loadAtolls, loadDirectory, type Atoll, type Directory, type Joined } from '../lib/directory'
+import { countTrees, findIslands, isHere, keyOf, loadAtolls, loadDirectory, type Atoll, type Directory, withOwn, type Joined } from '../lib/directory'
 import { usePage, useRegister } from '../lib/hooks'
 
 /** Every inhabited island, atoll by atoll, and the way to the apps of the ones that have joined. */
@@ -15,7 +15,7 @@ export default function AtollsPage() {
   const [failed, setFailed] = useState(false)
   const load = useCallback(() => {
     setFailed(false)
-    Promise.all([loadAtolls(), loadDirectory()]).then(([atolls, directory]) => setFound({ atolls, directory }), () => setFailed(true))
+    Promise.all([loadAtolls(), loadDirectory()]).then(([atolls, directory]) => setFound({ atolls, directory: withOwn(directory, atolls) }), () => setFailed(true))
   }, [])
   useEffect(load, [load])
   if (found) return <Atolls {...found} />
@@ -46,7 +46,10 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
     setQuery({ atoll: to.code, ...(name && { island: name }) })
     scrollTo(0, 0)
   }
-  const choose = (name?: string) => atoll && setQuery({ atoll: atoll.code, ...(name && { island: name }) }, { replace: true, preventScrollReset: Boolean(name) && innerWidth > 1024 })
+  const { state: came } = useLocation()
+  const navigate = useNavigate()
+  const choose = (name: string) => atoll && setQuery({ atoll: atoll.code, island: name }, { replace: Boolean(island), state: island ? came : 'from the atoll', preventScrollReset: innerWidth > 1024 })
+  const close = () => atoll && (came === 'from the atoll' ? navigate(-1) : setQuery({ atoll: atoll.code }, { replace: true }))
   const state = (at: Atoll, name: string) => joined.get(keyOf(at, name))
   const results = useMemo(() => findIslands(atolls, text), [atolls, text])
 
@@ -71,7 +74,7 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
       )}
       <AtollMap atolls={atolls} joined={joined} atoll={atoll} island={island} onAtoll={open} onIsland={choose} />
       {atoll && island ? (
-        <Card key={island} atoll={atoll} name={island} joined={state(atoll, island)} join={directory.join} close={() => choose()} />
+        <Card key={island} atoll={atoll} name={island} joined={state(atoll, island)} join={directory.join} close={close} />
       ) : atoll ? (
         <div className="bg-card pb-6 side:pb-0">
           <List>
@@ -83,7 +86,7 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
       ) : (
         <div className="bg-card px-4 pt-3 pb-7">
           <h2 className="m-0 text-xl font-bold">{ISLAND_NAME}</h2>
-          <p className="m-0">{joined.size > 1 ? t('atolls.count', { n: joined.size }) : t('atolls.first')}</p>
+          <p className="m-0">{!directory.islands.some(isHere) ? `${t('atolls.here')}.` : joined.size > 1 ? t('atolls.count', { n: joined.size }) : t('atolls.first')}</p>
         </div>
       )}
     </div>

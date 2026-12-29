@@ -1,6 +1,7 @@
 import speciesList from '../data/species.json'
 import { asset, photoAt } from '../config'
 import { dateParts } from './format'
+import { wardName } from './wards'
 import { STATUSES, type Lang, type Register, type Species, type Status, type Tree } from './types'
 
 export const SPECIES = speciesList as Species[]
@@ -86,7 +87,7 @@ function haystack(tree: Tree) {
       tree.name?.dv,
       tree.place.en,
       tree.place.dv,
-      tree.ward,
+      ...(tree.ward ? [tree.ward, wardName(tree.ward, 'en'), wardName(tree.ward, 'dv')] : []),
       tree.island,
       tree.calledLocally,
       species?.en,
@@ -120,7 +121,7 @@ export function sortTrees(trees: Tree[], sort: Sort, lang: 'en' | 'dv') {
   const collator = new Intl.Collator(lang === 'dv' ? 'dv' : 'en', { numeric: true })
   const key = (tree: Tree) => {
     if (sort === 'street') return tree.place[lang] || tree.place.en || tree.place.dv || ''
-    if (sort === 'ward') return tree.ward || tree.island || ''
+    if (sort === 'ward') return tree.ward ? wardName(tree.ward, lang) : tree.island || ''
     const species = speciesOf(tree)
     return (lang === 'dv' && species?.dv) || species?.en || tree.calledLocally || ''
   }

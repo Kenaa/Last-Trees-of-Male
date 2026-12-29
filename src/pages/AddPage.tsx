@@ -9,7 +9,7 @@ import { Loading } from '../components/Shell'
 import { SpeciesField } from '../components/SpeciesField'
 import { useToast } from '../components/Toast'
 import { TreeMark } from '../components/TreeMark'
-import { CENTRE, MAX_PHOTOS } from '../config'
+import { CENTRE, MAX_PHOTOS, ISLAND_NAME } from '../config'
 import { pick, translate, useLanguage, type Key } from '../i18n'
 import { begun, dropDraft, happened, nextDraft, openDraft, OTHER_ISLAND, problems, STEP_OF, toPayload, writeDraft, type About, type Draft, type Kind, type Problem } from '../lib/draft'
 import { MONTHS, splitPlace } from '../lib/format'
@@ -330,6 +330,9 @@ function Thumb({ photo }: { photo: LocalPhoto }) {
   return <img src={url} alt="" className="h-full w-full rounded-(--r-field) object-cover" />
 }
 
+/** This island, in the list for an island without wards. */
+const HERE = 'here'
+
 function StepWhere({ draft, set, error }: StepProps & Errors) {
   const { t, lang } = useLanguage()
   const toast = useToast()
@@ -382,14 +385,15 @@ function StepWhere({ draft, set, error }: StepProps & Errors) {
         {busy ? t('add.geoBusy') : t('add.geo')}
       </button>
       <TextField id="place" label={t('add.place')} hint={draft.change ? undefined : t('add.placeHint')} value={draft.place} onChange={(place) => set({ place })} error={error('where')} />
-      {WARDS.length > 0 && <Flip><Picker
-        label={t('add.ward')}
+      {/* without wards the only question is whether the tree is on this island */}
+      <Flip><Picker
+        label={t(WARDS.length ? 'add.ward' : 'tree.island')}
         hint={t('add.optional')}
-        value={draft.ward}
+        value={WARDS.length ? draft.ward : draft.ward || HERE}
         placeholder={t('add.wardPick')}
-        onChange={(ward) => set({ ward })}
-        options={[...WARDS.map(({ id }) => ({ id, name: wardName(id, lang) })), { id: OTHER_ISLAND, name: t('add.wardOther') }]}
-      /></Flip>}
+        onChange={(ward) => set({ ward: ward === HERE ? '' : ward })}
+        options={[...(WARDS.length ? WARDS.map(({ id }) => ({ id, name: wardName(id, lang) })) : [{ id: HERE, name: ISLAND_NAME }]), { id: OTHER_ISLAND, name: t('add.wardOther') }]}
+      /></Flip>
       {elsewhere && <TextField id="island" label={t('add.island')} value={draft.island} onChange={(island) => set({ island })} error={error('island')} max={80} />}
     </>
   )

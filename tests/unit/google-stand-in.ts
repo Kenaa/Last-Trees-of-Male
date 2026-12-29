@@ -94,7 +94,7 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '', reposito
   const fetch = (url: string, options: { method?: string; payload?: string; headers?: Record<string, string> } = {}) => {
     const raw = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/[^/]+\/(.+)$/.exec(url)
     if (raw) {
-      if (raw[1] !== repository) throw new Error(`unexpected repository ${raw[1]}`)
+      if (raw[1] !== repository && !url.startsWith('https://raw.githubusercontent.com/Kenaa/Last-Trees-of-Male/islands/src/data/species.json')) throw new Error(`unexpected repository ${raw[1]}`)
       if (state.github === 'down') throw new Error('503')
       const file = repo.get(raw[2]!)
       if (!file) throw new Error('404')

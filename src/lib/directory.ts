@@ -1,4 +1,4 @@
-import { ADDRESS, asset, DIRECTORY } from '../config'
+import { ADDRESS, asset, DIRECTORY, ISLAND_NAME } from '../config'
 
 /** An inhabited island: its name and where it is. */
 export type Place = [name: string, lat: number, lng: number]
@@ -66,6 +66,13 @@ export async function loadDirectory(): Promise<Directory> {
     }
   }
   return readDirectory(await get(own))
+}
+
+/** An island's app can be online before it is on the shared list. It still knows its own island, unless two have that name. */
+export function withOwn({ join, islands }: Directory, atolls: Atoll[], name = ISLAND_NAME): Directory {
+  if (islands.some(isHere)) return { join, islands }
+  const own = atolls.flatMap((atoll) => atoll.islands.filter((place) => plain(place[0]) === plain(name)).map((place) => keyOf(atoll, place[0])))
+  return { join, islands: own.length === 1 && !islands.some(({ at }) => at === own[0]) ? [...islands, { at: own[0], address: ADDRESS }] : islands }
 }
 
 /** How many trees another island has published. Null when its site can't be read, and then the page leaves it out. */
