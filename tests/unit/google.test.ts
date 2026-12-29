@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, toPayload, type Draft } from '../../src/lib/draft'
+import { REASONS } from '../../src/lib/types'
 import { makeGoogle } from './google-stand-in'
 
 const jpeg = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url))
@@ -45,6 +46,15 @@ describe('setup', () => {
   it('cannot be run by a visitor', () => {
     expect(() => google.as('', 'setup')).toThrow()
     expect(() => google.as('stranger@example.com', 'importOld')).toThrow()
+  })
+})
+
+describe('the reasons a tree was cut down', () => {
+  it.each(REASONS)('%s is kept by the script and has a name in the dashboard', (reason) => {
+    google.post(record({ status: 'lost', reason }, [photo]))
+    expect(google.rows('Submissions')[0]!.reason).toBe(reason)
+    const list = readFileSync(new URL('../../google/Admin.html', import.meta.url), 'utf8').match(/var REASON = \{(.*)\}/)![1]
+    expect(list).toMatch(new RegExp(`(^|[ '])${reason}'?: '`))
   })
 })
 
@@ -283,6 +293,25 @@ describe('approving', () => {
     const tree = google.published().trees.at(-1)
     expect(tree).toMatchObject({ place: { en: 'Majeedhee Magu' }, status: 'lost', history: [{ status: 'lost', date: '2026-07', reason: 'storm' }] })
     expect(tree).not.toHaveProperty('credit')
+  })
+  it('lets the review page say that a tree is on private land, or that it is not', () => {
+    google.post(record())
+    google.asAdmin('adminDecide', only(), true, { privateLand: 'yes' })
+    expect(google.published().trees.at(-1).privateLand).toBe(true)
+    google.post(record({ privateLand: true }))
+    google.asAdmin('adminDecide', only(), true, { privateLand: '' })
+    expect(google.published().trees.at(-1)).not.toHaveProperty('privateLand')
+  })
+  it('keeps private land through a change that does not mention it, and takes it from one that does', () => {
+    const change = (from: Partial<Draft>, edit: object) => {
+      google.post(record({ change: 'MLE-0001', ...from }))
+      google.asAdmin('adminDecide', google.asAdmin('adminOverview').changes[0].id, true, edit)
+      return google.published().trees[0].privateLand
+    }
+    expect(change({}, {})).toBeUndefined()
+    expect(change({ privateLand: true }, {})).toBe(true)
+    expect(change({}, {})).toBe(true)
+    expect(change({}, { privateLand: '' })).toBeUndefined()
   })
   it('stops at a date it cannot read and keeps the record waiting', () => {
     google.post(record())

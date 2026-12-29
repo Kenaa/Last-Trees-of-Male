@@ -36,6 +36,7 @@ export const en = {
   'reason.powerlines': 'Power lines',
   'reason.storm': 'Storm damage',
   'reason.disease': 'Disease or decay',
+  'reason.building-damage': 'Damage to buildings',
   'reason.safety': 'Safety works',
   'reason.relocated': 'Moved elsewhere',
 

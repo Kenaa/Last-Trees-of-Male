@@ -69,7 +69,7 @@ a{color:var(--ink)}
   var SAW = 'M4.9 23.1 6.9 21 8.4 22.2H10.2L12.2 20.1 13.7 22.2H15.5L17.5 20.1 19 22.2H22.7V20.1C22.7 19.1 23.5 18.3 24.5 18.3H26.4V14.9C26.4 11.7 28.5 9.8 31.4 9.8H37.3V13.1H31.5C30.3 13.1 29.7 13.8 29.7 15V18.3L30.4 16.6C30.7 15.9 31.3 15.5 32.1 15.5H35.6C36.5 15.5 37.1 16 37.4 16.9L38.1 20.1H41.7C43.2 20.1 44.2 21.1 44.2 22.6V29.7C44.2 31.4 43.1 32.5 41.5 32.5H25.1C23.7 32.5 22.7 31.6 22.7 30.2V30H7.6C5.3 30 3.6 28.2 3.6 26 3.6 24.8 4.1 23.9 4.9 23.1zM8.4 25.3V27H20.5V25.3zM37.3 23.6V28.9H40.6V23.6z'
   var STATUS = { standing: 'Standing', lost: 'Cut down', cutback: 'Cut back', threatened: 'Under threat', relocated: 'Relocated' }
   var WARD = { henveiru: 'Henveiru', galolhu: 'Galolhu', maafannu: 'Maafannu', machchangolhi: 'Machchangolhi', villimale: 'Villimale’', hulhumale: 'Hulhumale’' }
-  var REASON = { unknown: 'Not known', 'road-widening': 'Road widening', construction: 'Construction', maintenance: 'Routine maintenance', powerlines: 'Power lines', storm: 'Storm damage', disease: 'Disease or decay', safety: 'Safety works', relocated: 'Moved elsewhere' }
+  var REASON = { unknown: 'Not known', 'road-widening': 'Road widening', construction: 'Construction', maintenance: 'Routine maintenance', powerlines: 'Power lines', storm: 'Storm damage', disease: 'Disease or decay', 'building-damage': 'Damage to buildings', safety: 'Safety works', relocated: 'Moved elsewhere' }
   var app = document.getElementById('app')
   var data = null
   var tab = 'fresh'
@@ -248,6 +248,8 @@ a{color:var(--ink)}
     data.species.forEach(function (one) { f.species.append(el('option', { value: one.id, selected: one.id === s.species }, one.en + ' (' + one.sci + ')')) })
     var verified = el('input', { type: 'checkbox' })
     var keepPin = el('input', { type: 'checkbox' })
+    // a change to a tree that is on private land leaves it there, unless you take the tick away
+    var privateLand = el('input', { type: 'checkbox', checked: Boolean(s.privateLand || (s.tree && s.tree.privateLand)) })
     var row = function (name, field) { return el('label', {}, name, field) }
     var fact = function (name, value) { return value ? el('div', {}, el('dt', {}, name), el('dd', { dir: 'auto' }, value)) : null }
     var map = s.lat ? el('a', { href: 'https://www.google.com/maps?q=' + encodeURIComponent(s.lat + ',' + s.lng), target: '_blank', rel: 'noopener' }, 'Open in Google Maps') : 'No pin'
@@ -257,7 +259,7 @@ a{color:var(--ink)}
     toggle()
     var decide = function (approve) {
       return function (e) {
-        var edit = { verified: verified.checked, keepPin: keepPin.checked }
+        var edit = { verified: verified.checked, keepPin: keepPin.checked, privateLand: privateLand.checked ? 'yes' : '' }
         Object.keys(f).forEach(function (key) { edit[key] = f[key].value })
         busy(e.currentTarget, approve ? 'Approving…' : 'Rejecting…', call('adminDecide', s.id, approve, edit).then(function (result) {
           return call('adminOverview').then(function (next) {
@@ -281,7 +283,6 @@ a{color:var(--ink)}
         now ? fact('Ward or island now', now.island || WARD[now.ward] || 'Not given') : null,
         fact('On the map', map),
         fact('Received', s.received),
-        fact('Private land', s.privateLand && 'Yes'),
         fact('People in the photos', s.photos.length ? (s.people === 'blurred' ? 'None, says the sender' : s.people ? 'None, or they agreed' : 'Not confirmed') : ''),
         fact('Email', s.email),
         fact('Possible repeats', s.nearby.length ? s.nearby.map(function (n) { return n.id + ', ' + n.metres + ' m away' }).join('; ') : 'None nearby'))),
@@ -291,6 +292,7 @@ a{color:var(--ink)}
         [row('Status', f.status)].concat(gone, [row('Street or landmark', f.place), row('Ward', f.ward), row('Island, if not Male’ City', f.island),
           row('Species', f.species), row('Name given by the sender', f.speciesText), row('Notes', f.notes), row('Credit', f.name)])),
       moved ? el('label', { className: 'panel tick' }, keepPin, el('span', {}, 'Keep the pin where it is now', el('small', {}, 'The sender moved it.'))) : null,
+      el('label', { className: 'panel tick' }, privateLand, el('span', {}, 'On private land', el('small', {}, 'The site asks people not to visit without permission.'))),
       el('label', { className: 'panel tick' }, verified, el('span', {}, 'Mark as verified', el('small', {}, 'You have seen it yourself, or have a dated photo or a named source.'))),
       el('div', { className: 'two' }, el('button', { type: 'button', className: 'btn no', on: decide(false) }, 'Reject'), el('button', { type: 'button', className: 'btn', on: decide(true) }, 'Approve'))
     )

@@ -15,6 +15,7 @@ export const REASONS = [
   'powerlines',
   'storm',
   'disease',
+  'building-damage',
   'safety',
   'relocated',
 ] as const

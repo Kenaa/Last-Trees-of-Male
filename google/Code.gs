@@ -30,7 +30,7 @@ var TABS = {
 };
 
 var STATUSES = ['standing', 'lost', 'cutback', 'threatened', 'relocated'];
-var REASONS = ['unknown', 'road-widening', 'construction', 'maintenance', 'powerlines', 'storm', 'disease', 'safety', 'relocated'];
+var REASONS = ['unknown', 'road-widening', 'construction', 'maintenance', 'powerlines', 'storm', 'disease', 'building-damage', 'safety', 'relocated'];
 var WARDS = ['henveiru', 'galolhu', 'maafannu', 'machchangolhi', 'villimale', 'hulhumale'];
 
 var MAX_PHOTOS = 5;
@@ -546,7 +546,7 @@ function published_(id) {
   return {
     id: t.id, hidden: t.hidden === 'yes', status: t.status, verified: t.verified === 'yes', date: last.date || '', reason: last.reason || '',
     place: t.placeEn || t.placeDv, ward: t.ward, island: t.island, species: t.species, speciesText: t.calledLocally, notes: t.notesEn || t.notesDv,
-    name: t.credit, lat: t.lat, lng: t.lng, photo: (list_(t.photos)[0] || {}).src || ''
+    name: t.credit, privateLand: t.privateLand, lat: t.lat, lng: t.lng, photo: (list_(t.photos)[0] || {}).src || ''
   };
 }
 
@@ -565,7 +565,7 @@ function correct_(who, id, edit) {
     }
     var changes = {
       status: v.status, verified: v.verified, species: v.species, calledLocally: v.species ? '' : v.speciesText,
-      ward: v.island ? '' : v.ward, island: v.island, credit: v.name, history: JSON.stringify(history)
+      ward: v.island ? '' : v.ward, island: v.island, credit: v.name, privateLand: v.privateLand, history: JSON.stringify(history)
     };
     // words go back into the language they are written in, and what is there in the other one stays
     if (v.place !== now.place) changes[thaana_(v.place) ? 'placeDv' : 'placeEn'] = v.place;
@@ -592,6 +592,7 @@ function edited_(s, edit) {
     speciesText: pickText('speciesText', 200),
     notes: pickText('notes', 3000),
     name: pickText('name', 80),
+    privateLand: pickOne('privateLand', ['yes']),
     verified: edit.verified === true ? 'yes' : ''
   };
   if (out.date && !validDate_(out.date)) throw problem_('date', 'Write the date as 2026, 2026-07 or 2026-07-08.');
@@ -607,7 +608,7 @@ function add_(s, edit) {
   append_('Trees', {
     id: id, status: v.status, verified: v.verified, species: v.species, calledLocally: v.species ? '' : v.speciesText,
     placeEn: thaana_(v.place) ? '' : v.place, placeDv: thaana_(v.place) ? v.place : '',
-    ward: v.island ? '' : v.ward, island: v.island, lat: pin.lat, lng: pin.lng, privateLand: s.privateLand,
+    ward: v.island ? '' : v.ward, island: v.island, lat: pin.lat, lng: pin.lng, privateLand: v.privateLand,
     notesEn: thaana_(v.notes) ? '' : v.notes, notesDv: thaana_(v.notes) ? v.notes : '',
     photos: JSON.stringify(newPhotos_(id, [], s, v.name)),
     history: JSON.stringify(v.status === 'standing' ? [] : [{ status: v.status, date: v.date, reason: v.reason }]),
@@ -651,6 +652,8 @@ function merge_(s, edit) {
     changes.lat = pin.lat;
     changes.lng = pin.lng;
   }
+  // a sender can only say that a tree is on private land. Taking that away is for whoever reviews the change.
+  if (v.privateLand || typeof edit.privateLand === 'string') changes.privateLand = v.privateLand;
   if (v.verified) changes.verified = 'yes';
   update_('Trees', tree._row, changes);
   return tree.id;

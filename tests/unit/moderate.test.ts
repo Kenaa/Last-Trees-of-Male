@@ -242,6 +242,14 @@ describe('correcting a published tree', () => {
     correct({ status: 'standing' })
     expect(google.published().trees[0]).toMatchObject({ status: 'standing', history: before.slice(0, -1) })
   })
+  it('puts a tree on private land and takes it off again', () => {
+    correct({ privateLand: 'yes' })
+    expect(google.published().trees[0].privateLand).toBe(true)
+    correct({ notes: 'Something else' })
+    expect(google.published().trees[0].privateLand).toBe(true)
+    correct({ privateLand: '' })
+    expect(google.published().trees[0]).not.toHaveProperty('privateLand')
+  })
   it('refuses a tree that is not there', () => expect(ask('correct', { token: owner, id: 'MLE-9999', edit: {} })).toEqual({ ok: false, error: 'gone' }))
 })
 

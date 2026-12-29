@@ -335,7 +335,7 @@ function Record({ sent }: { sent: Sent }) {
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const toast = useToast()
-  const s = { ...sent, ...edit }
+  const s = { ...sent, privateLand: isPrivate(sent), ...edit }
   const place = s.place || sent.tree?.place || ''
   const { street, detail } = splitPlace(place)
   const species = s.species || (sent.tree?.species ?? '')
@@ -417,7 +417,7 @@ function Record({ sent }: { sent: Sent }) {
           <Fact name="Received">{formatStamp(sent.received)}</Fact>
           <Fact name="Credit">{s.name || 'No name given'}</Fact>
           {sent.photos.length > 0 && <Fact name="People in the photos">{sent.people === 'blurred' ? 'None, says the sender' : sent.people ? 'None, or they agreed' : 'Not confirmed'}</Fact>}
-          {sent.privateLand && <Fact name="Private land">Yes</Fact>}
+          {s.privateLand && <Fact name="Private land">Yes</Fact>}
           {sent.email && <Fact wide name="Email. Only you see this.">{sent.email}</Fact>}
         </Facts>
         {changed && <p className="m-0 font-bold">You corrected this record. The corrections are published when you approve it.</p>}
@@ -489,16 +489,18 @@ function Reject({ sent }: { sent: Sent }) {
 }
 
 const fieldsOf = (from: Fields): Fields => {
-  const { status, date, reason, place, ward, island, species, speciesText, notes, name } = from
-  return { status, date, reason, place, ward, island, species, speciesText, notes, name }
+  const { status, date, reason, place, ward, island, species, speciesText, notes, name, privateLand } = from
+  return { status, date, reason, place, ward, island, species, speciesText, notes, name, privateLand }
 }
+/** A change to a tree that is on private land leaves it there, unless somebody takes the tick away. */
+const isPrivate = (sent: Sent): Fields['privateLand'] => sent.privateLand || sent.tree?.privateLand || ''
 /** Only what is different, so that the rest stays as it is in the Sheet. */
 function differences(was: Fields, now: Fields): Partial<Fields> {
   return Object.fromEntries(Object.entries(now).filter(([key, value]) => value !== was[key as keyof Fields]))
 }
 
 function EditRecord({ sent }: { sent: Sent }) {
-  const was = fieldsOf(sent)
+  const was = { ...fieldsOf(sent), privateLand: isPrivate(sent) }
   const [{ verified, keepPin, ...kept }] = useState(() => readEdit(sent.id))
   const navigate = useNavigate()
   const toast = useToast()
@@ -570,6 +572,7 @@ function FieldsForm({ first, change, button, children, onSave }: FormProps) {
         <textarea id="notes" name="notes" dir="auto" rows={4} maxLength={3000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} className="field py-3" />
       </div>
       <TextField id="credit" label="Credit" hint="Shown on the site. Leave empty for no name." value={v.name} onChange={(name) => set({ name })} max={80} />
+      <Check id="private" checked={v.privateLand === 'yes'} onChange={(on) => set({ privateLand: on ? 'yes' : '' })}>{t('add.private')}</Check>
       {children}
       <Foot>
         <div role="alert">{error && error !== 'date' && <ErrorText>{explain(error)}</ErrorText>}</div>
@@ -636,6 +639,7 @@ function PublishedTree({ tree: x, reload, owner }: { tree: Published; reload: ()
           {x.status !== 'standing' && <Fact name="Why">{t(`reason.${x.reason || 'unknown'}`)}</Fact>}
           <Fact name="Checked">{x.verified ? 'Verified' : 'Unverified'}</Fact>
           <Fact name="On the site">{x.hidden ? 'No, hidden' : 'Yes'}</Fact>
+          {x.privateLand && <Fact name="Private land">Yes</Fact>}
           {x.name && <Fact name="Credit">{x.name}</Fact>}
         </Facts>
         {owner ? (
