@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "trees": [
   {
    "id": "MLE-0001",
@@ -43,6 +43,25 @@
    ],
    "recorded": "2026-09-06",
    "credit": "Ahmed Aiham"
+  },
+  {
+   "id": "MLE-0002",
+   "status": "standing",
+   "verified": false,
+   "species": "thespesia-populnea",
+   "place": {},
+   "ward": "henveiru",
+   "lat": 4.176513,
+   "lng": 73.516623,
+   "photos": [
+    {
+     "src": "photos/MLE-0002-1.jpg",
+     "thumb": "photos/MLE-0002-1-s.jpg",
+     "date": "2026-12-29"
+    }
+   ],
+   "history": [],
+   "recorded": "2026-12-29"
   }
  ]
 }
