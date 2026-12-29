@@ -294,6 +294,25 @@ describe('approving', () => {
     expect(tree).toMatchObject({ place: { en: 'Majeedhee Magu' }, status: 'lost', history: [{ status: 'lost', date: '2026-07', reason: 'storm' }] })
     expect(tree).not.toHaveProperty('credit')
   })
+  it('lets the review page say that a tree is on private land, or that it is not', () => {
+    google.post(record())
+    google.asAdmin('adminDecide', only(), true, { privateLand: 'yes' })
+    expect(google.published().trees.at(-1).privateLand).toBe(true)
+    google.post(record({ privateLand: true }))
+    google.asAdmin('adminDecide', only(), true, { privateLand: '' })
+    expect(google.published().trees.at(-1)).not.toHaveProperty('privateLand')
+  })
+  it('keeps private land through a change that does not mention it, and takes it from one that does', () => {
+    const change = (from: Partial<Draft>, edit: object) => {
+      google.post(record({ change: 'MLE-0001', ...from }))
+      google.asAdmin('adminDecide', google.asAdmin('adminOverview').changes[0].id, true, edit)
+      return google.published().trees[0].privateLand
+    }
+    expect(change({}, {})).toBeUndefined()
+    expect(change({ privateLand: true }, {})).toBe(true)
+    expect(change({}, {})).toBe(true)
+    expect(change({}, { privateLand: '' })).toBeUndefined()
+  })
   it('stops at a date it cannot read and keeps the record waiting', () => {
     google.post(record())
     expect(() => google.asAdmin('adminDecide', only(), true, { status: 'lost', date: 'last July' })).toThrow(/Write the date/)

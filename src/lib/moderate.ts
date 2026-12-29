@@ -42,6 +42,7 @@ export type Fields = {
   speciesText: string
   notes: string
   name: string
+  privateLand: 'yes' | ''
 }
 export type Sent = Fields & {
   id: string
@@ -50,14 +51,13 @@ export type Sent = Fields & {
   received: string
   lat: string
   lng: string
-  privateLand: string
   /** "blurred" when the sender ticked that no one can be identified, "yes" for the older words, which allowed people who agreed. */
   people: string
   /** Pictures as data addresses. An empty one is missing from Drive. */
   photos: string[]
   nearby: { id: string; place: string; metres: number }[]
   /** The tree that a change is about, as it is now. A script from before December 2026 sends only the first four. */
-  tree: ({ id: string; status: Status; place: string; species: string } & Partial<{ ward: Ward | ''; island: string; lat: string; lng: string; speciesText: string }>) | null
+  tree: ({ id: string; status: Status; place: string; species: string } & Partial<{ ward: Ward | ''; island: string; lat: string; lng: string; speciesText: string; privateLand: 'yes' | '' }>) | null
   /** Only the owner gets this. */
   email?: string
 }
