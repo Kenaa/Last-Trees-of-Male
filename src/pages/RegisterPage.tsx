@@ -96,7 +96,7 @@ export default function RegisterPage() {
         {!register && !failed && <Loading />}
         {register && shown.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-8">
-            <p className="m-0">{t('filter.none')}</p>
+            <p className="m-0">{t(all.length ? 'filter.none' : 'filter.empty')}</p>
             {of.active && <button type="button" className="chip bg-soft" onClick={of.clear}>{t('filter.clear')}</button>}
           </div>
         )}

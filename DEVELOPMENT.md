@@ -40,6 +40,29 @@ Everything that belongs to one island is in three places, and the rest of the co
 
 The Google script reads `island.json` from GitHub and looks again every hour.
 
+### Another island's app
+
+[kit](kit/README.md) is what another island's team starts from: a small repository with only its settings, map and trees. When it publishes, it takes the shared app from here, at the branch or tag called `islands`, and `tools/use-island.mjs` checks the settings and puts them in. That also empties this island's script address and bank account, so a copy never carries them. Move `islands` to a new version only after that version has run here for a while:
+
+```sh
+git push origin main:islands
+```
+
+To try an island on a computer, put its files in a folder next to this one, in a copy of the app that you can throw away, because this replaces Male's own files there:
+
+```sh
+node tools/use-island.mjs ../island
+npm run dev
+```
+
+### The map of the atolls
+
+`/atolls` shows every atoll, then the islands in it, and leads to the apps of the islands that have joined.
+
+- `public/data/islands.json` is the list of islands that have joined. Every app reads the one on this site (`DIRECTORY` in `src/config.ts`), and uses its own copy when it can't. To add an island, add a line: `at` is the atoll's code and the island's name as they are in `public/map/atolls.json`, `codes` are its letters, and `address` is its site. To remove one, take its line out.
+- The number of trees comes from the island's own `data/trees.json`. The app may only read other sites on `github.io` (see the `Content-Security-Policy` in `index.html`). An island at another address still opens, without its number of trees.
+- `public/map/atolls.json` has the 20 atolls, where their 187 islands are, and the shapes of the reefs. The shapes and most positions come from OpenStreetMap through Overture Maps. The five islands of Addu that share land or a causeway are placed by hand.
+
 Settings for a build:
 
 | Name | What it is |

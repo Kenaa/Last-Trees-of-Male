@@ -65,6 +65,7 @@ for (const lang of DHIVEHI ? ['en', 'dv'] : ['en']) {
     ['lost', t['lost.title'], t.tagline],
     ['add', t['nav.add'], t['add.offline']],
     ['about', t['about.title'], t['about.lede']],
+    ['atolls', t['atolls.title'], t['atolls.lede']],
     ['islands', t['island.title'], t['island.lede']],
     ['contact', t['contact.title'], t['contact.lede']],
     ...(DONATE ? [['donate', t['donate.title'], t['donate.lede']]] : []),

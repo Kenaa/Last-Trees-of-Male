@@ -51,7 +51,10 @@ export default function AboutPage() {
 
         <Part title={t('about.islandTitle')}>
           <p className="m-0 mb-3">{t('about.island')}</p>
-          <Link to={to('/islands')} className="btn-plain btn-fit float no-underline"><Icon name="island" />{t('island.title')}</Link>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link to={to('/atolls')} className="btn-plain btn-fit float no-underline"><Icon name="map" />{t('atolls.open')}</Link>
+            <Link to={to('/islands')} className="btn-text min-h-12">{t('island.title')}</Link>
+          </div>
         </Part>
 
         <Part title={t('about.contactTitle')}>

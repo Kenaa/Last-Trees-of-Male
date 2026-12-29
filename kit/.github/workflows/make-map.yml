@@ -1,0 +1,39 @@
+name: Make the map
+
+# Cuts this island's streets and buildings out of OpenStreetMap, for the area in island.json, and saves them here.
+# Run it by hand, then run "Publish the app".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: island
+      - uses: actions/checkout@v5
+        with:
+          repository: Kenaa/Last-Trees-of-Male
+          ref: islands
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: node app/tools/use-island.mjs island --before-map
+      - run: pip install pyarrow shapely
+      - run: python3 app/tools/build-map.py
+      - run: cp app/public/map/{buildings,green,land,streets}.json island/public/map/
+      - working-directory: island
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/map
+          git diff --cached --quiet || git commit -m 'Make the map'
+          git push

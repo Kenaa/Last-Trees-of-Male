@@ -13,6 +13,8 @@
 var DATA = 'data/trees.json';
 /** In front of the number of a tree on an island this register does not cover. The other letters are in island.json. */
 var ELSEWHERE = 'MDV';
+/** Where the shared app is. Every island's list of species comes from it, because an island's own repository has only its settings, map and trees. */
+var APP = 'Kenaa/Last-Trees-of-Male';
 
 var TABS = {
   Submissions: ['id', 'received', 'state', 'result', 'kind', 'treeId', 'status', 'date', 'reason', 'place', 'ward', 'island',
@@ -1375,7 +1377,7 @@ function repo_() {
   var own = props_().getProperty('REPO');
   if (own) return own;
   // the first register was set up before this was a setting
-  if (props_().getProperty('SHEET_ID')) return 'Kenaa/Last-Trees-of-Male';
+  if (props_().getProperty('SHEET_ID')) return APP;
   throw new Error('Add the script property REPO first: the name of your repository on GitHub, such as owner/name.');
 }
 
@@ -1411,7 +1413,7 @@ function species_() {
   var had = cache.get('species');
   if (had) return JSON.parse(had);
   try {
-    var list = JSON.parse(UrlFetchApp.fetch(raw_('src/data/species.json')).getContentText()).map(function (s) { return { id: s.id, en: s.en, sci: s.sci }; });
+    var list = JSON.parse(UrlFetchApp.fetch('https://raw.githubusercontent.com/' + APP + '/main/src/data/species.json').getContentText()).map(function (s) { return { id: s.id, en: s.en, sci: s.sci }; });
     cache.put('species', JSON.stringify(list), 21600);
     return list;
   } catch (err) {

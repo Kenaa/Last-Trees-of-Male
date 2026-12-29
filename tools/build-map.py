@@ -5,7 +5,9 @@ Writes the files in public/map/. Run it by hand when the map needs
 refreshing; nothing runs it automatically.
 
     pip install pyarrow shapely
-    python3 tools/build-map.py 2026-12-16.0
+    python3 tools/build-map.py
+
+It takes the newest release. To take another, name it: 2026-12-16.0
 
 The data is OpenStreetMap, published by Overture under the ODbL, and has to be
 credited wherever it is shown.
@@ -24,7 +26,7 @@ from shapely import set_precision, wkb
 from shapely.geometry import MultiPolygon, box, mapping
 from shapely.ops import linemerge
 
-RELEASE = sys.argv[1] if len(sys.argv) > 1 else "2026-12-16.0"
+BUCKET = "overturemaps-us-west-2/release"
 OUT = Path(__file__).resolve().parent.parent / "public" / "map"
 AREA = tuple(json.loads((Path(__file__).resolve().parent.parent / "island.json").read_text(encoding="utf-8"))["map"]["cut"])
 WINDOW = box(*AREA)
@@ -41,8 +43,14 @@ def connect():
     return fs.S3FileSystem(anonymous=True, region="us-west-2", **options)
 
 
-def load(theme, kind):
-    source = ds.dataset(f"overturemaps-us-west-2/release/{RELEASE}/theme={theme}/type={kind}/",
+def newest():
+    """Overture keeps only its last few releases, so a fixed one would stop working."""
+    folders = connect().get_file_info(fs.FileSelector(BUCKET))
+    return max(f.base_name for f in folders if f.type == fs.FileType.Directory and f.base_name[:2] == "20")
+
+
+def load(release, theme, kind):
+    source = ds.dataset(f"{BUCKET}/{release}/theme={theme}/type={kind}/",
                         filesystem=connect(), format="parquet")
     x0, y0, x1, y1 = AREA
     near = ((pc.field("bbox", "xmin") < x1) & (pc.field("bbox", "xmax") > x0)
@@ -100,9 +108,11 @@ def thaana(text):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    release = sys.argv[1] if len(sys.argv) > 1 else newest()
+    print(f"Overture {release}")
     wanted = {"building": "buildings", "segment": "transportation", "land": "base", "land_use": "base"}
     with ThreadPoolExecutor(4) as pool:
-        got = dict(zip(wanted, pool.map(lambda k: load(wanted[k], k), wanted)))
+        got = dict(zip(wanted, pool.map(lambda k: load(release, wanted[k], k), wanted)))
 
     polygon = ("Polygon", "MultiPolygon")
 

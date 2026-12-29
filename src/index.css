@@ -84,6 +84,10 @@
   /* the sea in lib/map-style.ts */
   --sea: #a9dfe6;
   --sea-satellite: #0b2f45;
+  /* the map of the atolls */
+  --reef: #62bccb;
+  --sand: #ffffff;
+  --branch: #06576a;
 }
 /* The notch of a phone held sideways, on the side where a line of text starts and the side where it ends. */
 :root {
@@ -157,6 +161,9 @@
   --shade: #37788a;
   --shade-deep: #3f8a9e;
   --sea: #05303d;
+  --reef: #1b6b7c;
+  --sand: #d5eef1;
+  --branch: #ffffff;
 }
 /* In the dark a record on a phone has the colour of every other page, and its panels are one step lighter. */
 @media (width < 42rem), (orientation: landscape) and (height < 30rem) {

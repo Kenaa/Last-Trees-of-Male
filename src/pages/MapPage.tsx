@@ -181,7 +181,7 @@ export default function MapPage() {
                     </button>
                   )}
                 </div>
-                {shown.length === 0 && <p className="mt-1">{t('filter.none')}</p>}
+                {shown.length === 0 && <p className="mt-1">{t(all.length ? 'filter.none' : 'filter.empty')}</p>}
                 <ul className={`m-0 list-none p-0 ${open ? '' : 'max-side:*:not-first:hidden'}`}>
                   {shown.map((tree) => (
                     <li key={tree.id}><TreeRow tree={tree} /></li>

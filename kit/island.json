@@ -1,0 +1,16 @@
+{
+  "name": { "en": "", "dv": "" },
+  "about": { "en": "", "dv": "" },
+  "repository": "",
+  "address": "",
+  "photos": "",
+  "map": {
+    "edges": [0, 0, 0, 0],
+    "cut": [0, 0, 0, 0],
+    "opensOn": [0, 0, 0, 0],
+    "centre": { "lat": 0, "lng": 0 }
+  },
+  "code": "",
+  "otherCodes": [],
+  "wards": []
+}

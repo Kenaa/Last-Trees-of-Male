@@ -8,6 +8,7 @@ import { LanguageProvider, withoutLang } from './i18n'
 import './index.css'
 import './lib/install'
 import AboutPage from './pages/AboutPage'
+import AtollsPage from './pages/AtollsPage'
 import ContactPage from './pages/ContactPage'
 import DonatePage from './pages/DonatePage'
 import FailedPage from './pages/FailedPage'
@@ -34,6 +35,7 @@ const pages = (): RouteObject[] => [
   { path: 'sent', element: <SentPage /> },
   { path: 'waiting', element: <WaitingPage /> },
   { path: 'about', element: <AboutPage /> },
+  { path: 'atolls', element: <AtollsPage /> },
   { path: 'islands', element: <IslandPage /> },
   { path: 'contact', element: <ContactPage /> },
   ...(DONATE ? [{ path: 'donate', element: <DonatePage donate={DONATE} /> }] : []),

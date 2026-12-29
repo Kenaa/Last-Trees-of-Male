@@ -23,7 +23,7 @@ The script publishes to the branch named in `BRANCH`, which is `main` unless you
 **For GitHub**
 
 1. On GitHub, open **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, and choose **Generate new token**.
-2. Under **Repository access**, choose **Only select repositories** and pick `Last-Trees-of-Male`.
+2. Under **Repository access**, choose **Only select repositories** and pick your own repository, such as `Last-Trees-of-Male`.
 3. Under **Permissions**, set **Contents** to **Read and write**. Leave everything else alone.
 4. Choose how long it lasts. When it runs out, the dashboard says so and you make a new one. Nothing is lost in between.
 5. Copy the key. GitHub shows it only once.

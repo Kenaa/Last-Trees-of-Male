@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { TextField } from '../components/Fields'
 import { canAnswer, LongField, MessageForm } from '../components/MessageForm'
 import { PageHeadBack } from '../components/Shell'
@@ -12,7 +13,12 @@ const wrong = ({ name, island, contact }: IslandMessage) => (!name.trim() ? 'nam
 export default function IslandPage() {
   const { t } = useLanguage()
   const heading = usePage(t('island.title'))
-  const [message, setMessage] = useState(() => readMessage<IslandMessage>(STORE, { name: '', island: '', contact: '', message: '', website: '' }))
+  // the map of the atolls says which island somebody chose there
+  const chosen = useSearchParams()[0].get('island')?.slice(0, 80)
+  const [message, setMessage] = useState(() => {
+    const kept = readMessage<IslandMessage>(STORE, { name: '', island: '', contact: '', message: '', website: '' })
+    return chosen ? { ...kept, island: chosen } : kept
+  })
   const change = (part: Partial<IslandMessage>) => setMessage((now) => ({ ...now, ...part }))
   return (
     <div data-form-page className="mx-auto flex min-h-[calc(100dvh-var(--bar-height))] max-w-2xl flex-col side:min-h-dvh">

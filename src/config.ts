@@ -24,6 +24,10 @@ export const OPENS_ON = island.map.opensOn as Box
 export const CENTRE = island.map.centre
 
 export const ISLAND_NAME = island.name.en
+export const ADDRESS = island.address
+
+/** The list of islands that have joined, the same one for every island's app. Each app also carries a copy, for when it can't be reached. */
+export const DIRECTORY = 'https://kenaa.github.io/Last-Trees-of-Male/data/islands.json'
 
 /** Where the photographs are kept, with no slash at the end. The Google script puts them there. See google/README.md. */
 export const PHOTO_URL: string = import.meta.env.VITE_PHOTO_URL ?? ''

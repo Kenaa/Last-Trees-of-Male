@@ -1,0 +1,67 @@
+name: Publish the app
+
+# Takes the shared app, puts this island's settings, map and trees in it, and puts it online.
+# It runs when something changes here, which includes each tree you approve, and once a week for new versions of the app.
+#
+# It needs one setting: Settings, Pages, Source, "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  schedule:
+    - cron: '0 21 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # not in the starter kit itself, which has no island in it
+    if: github.ref == 'refs/heads/main' && !github.event.repository.is_template
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: island
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: Kenaa/Last-Trees-of-Male
+          ref: islands
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: node app/tools/use-island.mjs island
+      - run: npm ci
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/dist
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
         shortcuts: [{ name: 'Add a tree', url: `${base}add` }],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,wasm}', 'icons/icon-192.png', 'map/*.json'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,wasm}', 'icons/icon-192.png', 'map/*.json', 'data/islands.json'],
         maximumFileSizeToCacheInBytes: 3_000_000,
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
