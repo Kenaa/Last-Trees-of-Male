@@ -1,5 +1,5 @@
 import speciesList from '../data/species.json'
-import { asset } from '../config'
+import { asset, photoAt } from '../config'
 import { dateParts } from './format'
 import { STATUSES, type Lang, type Register, type Species, type Status, type Tree } from './types'
 
@@ -52,9 +52,9 @@ export function loadRegister(): Promise<Register> {
 /** Photographs of a tree that was taken down leave this device too, once the register no longer lists them. */
 async function dropPhotos(register: Register) {
   if (typeof caches === 'undefined' || !(await caches.has('photos'))) return
-  const listed = new Set(register.trees.flatMap((tree) => tree.photos.flatMap((p) => [p.src, p.thumb])).map((path) => new URL(asset(path), location.href).pathname))
+  const listed = new Set(register.trees.flatMap((tree) => tree.photos.flatMap((p) => [p.src, p.thumb])).map((path) => new URL(photoAt(path), location.href).href))
   const kept = await caches.open('photos')
-  for (const request of await kept.keys()) if (!listed.has(new URL(request.url).pathname)) await kept.delete(request)
+  for (const request of await kept.keys()) if (!listed.has(request.url)) await kept.delete(request)
 }
 
 /** An installed app can stay open for days, so it looks again when somebody comes back to it. */

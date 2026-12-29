@@ -1,12 +1,12 @@
 # The Google part
 
-This is what receives records, lets you approve them, and puts them on the site. It costs nothing and runs in your own Google account.
+This is what receives records, lets you approve them, and puts them on the site. It runs in your own Google account. The published photographs are kept in Cloudflare R2, which is free up to 10 GB and needs a payment card.
 
-You only set it up once. You need a computer, your Google account and your GitHub account.
+You only set it up once. You need a computer, and your Google, GitHub and Cloudflare accounts.
 
 ## Before you start
 
-The key you make in step 2 lets the script change this repository. Keep it to yourself: do not paste it into a chat, an email or a file here.
+The keys you make in step 2 let the script change this repository and the published photographs. Keep them to yourself: do not paste them into a chat, an email or a file here.
 
 The script publishes to the branch named in `BRANCH`, which is `main` unless you say otherwise.
 
@@ -18,7 +18,9 @@ The script publishes to the branch named in `BRANCH`, which is `main` unless you
 4. Open **Project Settings** (the cog) and tick **Show "appsscript.json" manifest file in editor**. Go back to the editor, open `appsscript.json` and paste in everything from [appsscript.json](appsscript.json).
 5. Save.
 
-## 2. Make a key for GitHub
+## 2. Make the keys, and a place for the photographs
+
+**For GitHub**
 
 1. On GitHub, open **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, and choose **Generate new token**.
 2. Under **Repository access**, choose **Only select repositories** and pick `Last-Trees-of-Male`.
@@ -26,13 +28,22 @@ The script publishes to the branch named in `BRANCH`, which is `main` unless you
 4. Choose how long it lasts. When it runs out, the dashboard says so and you make a new one. Nothing is lost in between.
 5. Copy the key. GitHub shows it only once.
 
+**For the photographs**
+
+1. In Cloudflare, open **R2** and switch it on. Make a bucket called `last-trees-photos`, and leave its public access off.
+2. Open **Workers & Pages** and make a Worker called `last-trees-photos`. Replace its code with everything from [worker.js](../photos-worker/worker.js), and deploy it.
+3. In the Worker's settings, add an **R2 bucket** binding called `PHOTOS` that points to the bucket.
+4. Make up a long random password, for example with a password manager. Add it there as a **Secret** called `PHOTO_KEY`.
+5. Under **Domains & Routes**, add a **Custom domain** for the Worker. That is the address of the photographs. If it is not `https://trees-photos.ahuliha.mv`, change it in `PHOTOS` at the top of `Code.gs` and in `VITE_PHOTO_URL` in `.env.production`.
+
 ## 3. Give the script its settings
 
 In **Project Settings**, under **Script properties**, add:
 
 | Property | Value |
 | --- | --- |
-| `GITHUB_TOKEN` | the key from step 2 |
+| `GITHUB_TOKEN` | the GitHub key from step 2 |
+| `PHOTO_KEY` | the password from step 2, the same as in Cloudflare |
 | `BRANCH` | only if the app is not on `main`: the name of its branch |
 
 ## 4. Run it once
@@ -109,15 +120,6 @@ If you had the script before moderators were added, follow **When Code.gs or Adm
 
 If records are still waiting in the old "Tree submissions" Sheet, run `importOld` from the editor in the same way as `setup`. It puts them in the dashboard for you to review. It does not change the old Sheet, and running it twice does not make copies. Paste in the newest `Code.gs` first. If you reject one of these records, its photographs go to the bin of your Drive too, and they are the only copies.
 
-## Moving from the test site
-
-This is done once, when the app moves to this repository. It gives the trees their new numbers.
-
-1. Make a key for this repository, as in step 2, and put it in `GITHUB_TOKEN`.
-2. Paste in the newest `Code.gs` and `Admin.html`, and save.
-3. Choose `renumberForLaunch` in the list next to **Run**, then choose **Run**. The log says which number each tree has now. If something is not ready, it says what, and changes nothing.
-4. Update both deployments, as described below.
-
 ## When Code.gs or Admin.html changes here
 
 Paste the new version into the editor and save. Then choose **Deploy**, **Manage deployments**, and for each of the two choose the pencil, **New version**, **Deploy**. The addresses stay the same.
@@ -132,7 +134,8 @@ Paste the new version into the editor and save. Then choose **Deploy**, **Manage
 | Messages from the contact form, and requests from other islands | The Sheet | Only you |
 | Records and photographs that are waiting | The Sheet and your Drive folder | You, and moderators through the app |
 | Photographs that were rejected | The bin of your Google Drive, which Google empties after 30 days | Only you |
-| Approved photographs and records | This repository and the site | Everyone, for good: hiding a tree takes it off the site, but GitHub keeps the history |
+| Approved records | This repository and the site | Everyone, for good: hiding a tree takes it off the site, but GitHub keeps the history |
+| Approved photographs | Cloudflare R2, and your Drive folder | Everyone, until the tree is hidden. Then they are deleted from R2, and the copy in Drive stays with you. A phone that has shown one can keep it until it next loads the register |
 
 ## Limits
 

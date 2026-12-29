@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, toPayload, type Draft } from '../../src/lib/draft'
 import { makeGoogle } from './google-stand-in'
 
-const jpeg = readFileSync(new URL('../../public/photos/MLE-0001-1-s.jpg', import.meta.url))
+const jpeg = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url))
 /** The same picture with a place and camera note, as a phone writes it, and something added after the end. */
 const withNotes = Buffer.concat([
   jpeg.subarray(0, 2),
@@ -23,6 +23,7 @@ beforeEach(() => {
   google = makeGoogle()
   google.asAdmin('setup')
   google.props.set('GITHUB_TOKEN', 'key')
+  google.props.set('PHOTO_KEY', 'photo-key')
   google.seen.length = 0
 })
 const only = () => google.asAdmin('adminOverview').fresh[0].id
@@ -238,7 +239,7 @@ describe('the dashboard', () => {
   it('has no other function a visitor could call', () => {
     const code = readFileSync(new URL('../../google/Code.gs', import.meta.url), 'utf8')
     const open = [...code.matchAll(/^function (\w+)/gm)].map((m) => m[1]!).filter((name) => !name.endsWith('_'))
-    expect(open.sort()).toEqual(['adminDecide', 'adminHide', 'adminOverview', 'adminPublish', 'adminSubmission', 'adminThumbs', 'doGet', 'doPost', 'importOld', 'renumberForLaunch', 'setup'])
+    expect(open.sort()).toEqual(['adminDecide', 'adminHide', 'adminOverview', 'adminPublish', 'adminSubmission', 'adminThumbs', 'doGet', 'doPost', 'importOld', 'setup'])
   })
   it('points out trees within 25 metres', () => {
     google.post(record({ pin: { lat: 4.17597, lng: 73.5134 } }))
@@ -256,7 +257,7 @@ describe('approving', () => {
       lat: 4.1755, lng: 73.5093, notes: { dv: 'ބޮޑު ގަހެއް' }, credit: 'Aisha', history: [],
       photos: [{ src: 'photos/MLE-0002-1.jpg', thumb: 'photos/MLE-0002-1-s.jpg', credit: 'Aisha' }],
     })
-    expect(google.repo.get('public/photos/MLE-0002-1.jpg')!.equals(jpeg)).toBe(true)
+    expect(google.store.get('photos/MLE-0002-1.jpg')!.equals(jpeg)).toBe(true)
     expect(google.repo.get('README.md')!.toString()).toBe('untouched')
     expect(google.commits).toEqual(['Publish MLE-0002'])
     expect([...google.repo.values()].some((file) => file.includes('aisha@example.com'))).toBe(false)
@@ -271,10 +272,10 @@ describe('approving', () => {
   it('does not send photographs again the next time', () => {
     google.post(record({}, [photo]))
     google.asAdmin('adminDecide', only(), true, {})
-    google.seen.length = 0
+    google.stored.length = 0
     google.post(record({}, [photo]))
     google.asAdmin('adminDecide', only(), true, {})
-    expect(google.seen.filter((s) => s.path === 'git/blobs')).toHaveLength(3)
+    expect(google.stored).toEqual(['put photos/MLE-0003-1.jpg', 'put photos/MLE-0003-1-s.jpg'])
   })
   it('publishes the corrections made on the review page', () => {
     google.post(record({ place: 'Majeedi magu', name: 'A' }))
@@ -355,7 +356,7 @@ describe('publishing when something goes wrong', () => {
     google.state.github = 'up'
     expect(google.asAdmin('adminPublish')).toEqual({ published: true, problem: '' })
     expect(google.asAdmin('adminOverview')).toMatchObject({ behind: false, problem: '' })
-    expect(google.repo.has('public/photos/MLE-0002-1-s.jpg')).toBe(true)
+    expect(google.store.has('photos/MLE-0002-1-s.jpg')).toBe(true)
   })
   it('starts again when the repository changed in the same second', () => {
     google.post(record())
@@ -398,10 +399,10 @@ describe('hiding a tree', () => {
   it('takes the tree and its photographs off the site, and puts both back', () => {
     expect(google.asAdmin('adminHide', 'MLE-0001', true)).toEqual({ published: true, problem: '' })
     expect(google.published().trees).toEqual([])
-    expect(google.repo.has('public/photos/MLE-0001-1.jpg')).toBe(false)
+    expect(google.store.has('photos/MLE-0001-1.jpg')).toBe(false)
     expect(google.asAdmin('adminHide', 'MLE-0001', false)).toEqual({ published: true, problem: '' })
     expect(google.published().trees[0].id).toBe('MLE-0001')
-    expect(google.repo.has('public/photos/MLE-0001-1.jpg')).toBe(true)
+    expect(google.store.has('photos/MLE-0001-1.jpg')).toBe(true)
   })
   it('never uses the number of a hidden tree again', () => {
     google.post(record())
@@ -458,51 +459,42 @@ describe('the number of a tree', () => {
   })
 })
 
-describe('renumbering for the launch', () => {
-  /** The Sheet as the test site left it. */
-  const asBefore = () => {
-    const rows = google.sheet('Trees').rows
-    rows.forEach((row, y) => row.forEach((cell, x) => { rows[y]![x] = String(cell).replaceAll('MLE-0001', 'MLE-0018') }))
-    google.props.set('LAST_MLE', '18')
+describe('the photo store', () => {
+  const approve = () => {
+    google.post(record({}, [photo]))
+    return google.asAdmin('adminDecide', only(), true, {})
   }
-  beforeEach(asBefore)
-
-  it('gives the first tree number 1, and the next one number 2', () => {
-    google.asAdmin('renumberForLaunch')
-    expect(google.rows('Trees').map((t) => t.id)).toEqual(['MLE-0001'])
-    expect(google.rows('Trees')[0]!.photos).not.toContain('0018')
-    expect(google.asAdmin('adminPublish')).toEqual({ published: true, problem: '' })
+  it('gets the photographs, and GitHub does not', () => {
+    expect(approve()).toMatchObject({ published: true, problem: '' })
+    expect([...google.store.keys()].filter((k) => k.includes('0002'))).toEqual(['photos/MLE-0002-1.jpg', 'photos/MLE-0002-1-s.jpg'])
+    expect([...google.repo.keys()].filter((k) => k.includes('photos'))).toEqual([])
+  })
+  it.each(['down', 'nokey', 'badkey'])('publishes nothing when it cannot take them (%s), and does so later', (why) => {
+    if (why === 'down') google.state.store = 'down'
+    else if (why === 'nokey') google.props.delete('PHOTO_KEY')
+    else google.props.set('PHOTO_KEY', 'wrong')
+    expect(approve()).toMatchObject({ published: false, treeId: 'MLE-0002' })
     expect(google.commits).toEqual([])
-    google.post(record())
-    expect(google.asAdmin('adminDecide', only(), true, {})).toMatchObject({ published: true, treeId: 'MLE-0002' })
-  })
-  it('keeps changes that are waiting with their tree', () => {
-    google.post(record({ change: 'MLE-0018', status: 'lost' }))
-    google.asAdmin('renumberForLaunch')
-    expect(google.rows('Submissions')[0]).toMatchObject({ treeId: 'MLE-0001' })
-  })
-  it('sends a tree that only the test site had to the new site, with its photographs', () => {
-    google.props.set('GITHUB_TOKEN', 'wrong')
-    google.post(record({ ward: 'hulhumale' }, [photo]))
-    google.asAdmin('adminDecide', only(), true, {})
-    google.props.set('GITHUB_TOKEN', 'key')
-    google.asAdmin('renumberForLaunch')
+    google.state.store = 'up'
+    google.props.set('PHOTO_KEY', 'photo-key')
     expect(google.asAdmin('adminPublish')).toEqual({ published: true, problem: '' })
-    expect(google.published().trees.map((t) => t.id)).toEqual(['MLE-0001', 'HML-0001'])
-    expect(google.repo.has('public/photos/HML-0001-1.jpg')).toBe(true)
+    expect(google.store.has('photos/MLE-0002-1.jpg')).toBe(true)
   })
-  it('is done once', () => {
-    google.asAdmin('renumberForLaunch')
-    const after = JSON.stringify(google.rows('Trees'))
-    google.asAdmin('renumberForLaunch')
-    expect(JSON.stringify(google.rows('Trees'))).toBe(after)
+  it('deletes the photographs of a hidden tree, also when that fails the first time', () => {
+    google.state.store = 'down'
+    expect(google.asAdmin('adminHide', 'MLE-0001', true)).toMatchObject({ published: true, problem: expect.stringContaining('could not be deleted') })
+    expect(google.published().trees).toEqual([])
+    expect(google.store.size).toBe(2)
+    google.state.store = 'up'
+    expect(google.asAdmin('adminPublish')).toEqual({ published: true, problem: '' })
+    expect(google.store.size).toBe(0)
   })
-  it('changes nothing when the key is wrong or a setting points to the test site', () => {
-    google.props.set('GITHUB_TOKEN', 'wrong')
-    expect(() => google.asAdmin('renumberForLaunch')).toThrow()
-    google.props.set('GITHUB_TOKEN', 'key')
-    google.props.set('BRANCH', 'old')
-    expect(() => google.asAdmin('renumberForLaunch')).toThrow(/BRANCH/)
-    expect(google.rows('Trees')[0]!.id).toBe('MLE-0018')
+  it('keeps the photographs of a tree that is shown again before they were deleted', () => {
+    google.state.store = 'down'
+    google.asAdmin('adminHide', 'MLE-0001', true)
+    google.state.store = 'up'
+    expect(google.asAdmin('adminHide', 'MLE-0001', false)).toEqual({ published: true, problem: '' })
+    expect(google.store.size).toBe(2)
+    expect(google.props.has('PHOTO_DROPS')).toBe(false)
   })
 })

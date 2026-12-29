@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
 export const SCRIPT = 'https://script.google.com/macros/s/test/exec'
-export const PHOTO = fileURLToPath(new URL('../../public/photos/MLE-0001-1.jpg', import.meta.url))
+export const PHOTO = fileURLToPath(new URL('../photos/MLE-0001-1.jpg', import.meta.url))
 
 /** Every test fails if the page logs an error, whatever else it checks. */
 export const test = base.extend<{ quiet: void }>({

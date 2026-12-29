@@ -7,7 +7,7 @@ import { Picker } from '../components/Picker'
 import { Loading, PageHeadBack } from '../components/Shell'
 import { useToast } from '../components/Toast'
 import { TreeMark } from '../components/TreeMark'
-import { asset } from '../config'
+import { photoAt } from '../config'
 import { useLanguage } from '../i18n'
 import { explain, REJECTIONS } from '../i18n/review'
 import { dateParts, formatDate, formatStamp, splitPlace } from '../lib/format'
@@ -623,7 +623,7 @@ function PublishedTree({ tree: x, reload, owner }: { tree: Published; reload: ()
     <article data-card-page className="mx-auto flex min-h-dvh max-w-2xl flex-col bg-card">
       <Top label={x.hidden ? 'Hidden' : 'Published'}>
         {/* a photograph that was approved a moment ago is not on the site yet */}
-        {noPhoto ? <Where status={x.status} lat={x.lat} lng={x.lng} className="h-full" /> : <img src={asset(x.photo)} alt={`${nameOf(x.species, x.speciesText)}, ${street}`} onError={() => setNoPhoto(true)} className="h-full w-full object-cover object-[50%_30%]" />}
+        {noPhoto ? <Where status={x.status} lat={x.lat} lng={x.lng} className="h-full" /> : <img src={photoAt(x.photo)} alt={`${nameOf(x.species, x.speciesText)}, ${street}`} onError={() => setNoPhoto(true)} className="h-full w-full object-cover object-[50%_30%]" />}
       </Top>
       <Sheet>
         <Names ref={heading} status={x.status} species={x.species} other={x.speciesText} />

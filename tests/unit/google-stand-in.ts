@@ -64,17 +64,18 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
   const files = new Map<string, { bytes: number[]; name: string; trashed: boolean }>()
   const mail: { to: string; subject: string; body: string }[] = []
   const seen: { method: string; path: string }[] = []
-  const state = { visitor, github: 'up' as 'up' | 'down' | 'badkey', moveOnce: 0, locked: false, mailLeft: 100, beforeCommit: null as (() => void) | null, onLock: null as (() => void) | null }
+  const state = { visitor, github: 'up' as 'up' | 'down' | 'badkey', store: 'up' as 'up' | 'down', moveOnce: 0, locked: false, mailLeft: 100, beforeCommit: null as (() => void) | null, onLock: null as (() => void) | null }
 
   // GitHub: one branch, whose files are kept by path
   const register = readFileSync(new URL('../../public/data/trees.json', import.meta.url), 'utf8')
   const repo = new Map<string, Buffer>([
     ['public/data/trees.json', Buffer.from(register)],
-    ['public/photos/MLE-0001-1.jpg', readFileSync(new URL('../../public/photos/MLE-0001-1.jpg', import.meta.url))],
-    ['public/photos/MLE-0001-1-s.jpg', readFileSync(new URL('../../public/photos/MLE-0001-1-s.jpg', import.meta.url))],
     ['src/data/species.json', readFileSync(new URL('../../src/data/species.json', import.meta.url))],
     ['README.md', Buffer.from('untouched')],
   ])
+  // Cloudflare: the published photographs, by name
+  const store = new Map<string, Buffer>(['photos/MLE-0001-1.jpg', 'photos/MLE-0001-1-s.jpg'].map((name) => [name, readFileSync(new URL(`../${name}`, import.meta.url))]))
+  const stored: string[] = []
   const commits: string[] = []
   const blobs = new Map<string, Buffer>()
   const trees = new Map<string, { path: string; sha: string | null }[]>()
@@ -92,6 +93,16 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
       const file = repo.get(raw[1]!)
       if (!file) throw new Error('404')
       return answer(200, file)
+    }
+    const kept = /^https:\/\/trees-photos\.ahuliha\.mv\/(.+)$/.exec(url)?.[1]
+    if (kept) {
+      if (!options.method) return answer(store.has(kept) ? 200 : 404, store.get(kept))
+      if (state.store === 'down') return answer(503, {})
+      if (options.headers?.Authorization !== 'Bearer photo-key') return answer(401, {})
+      stored.push(`${options.method} ${kept}`)
+      if (options.method === 'delete') store.delete(kept)
+      else store.set(kept, Buffer.from(options.payload as unknown as number[]))
+      return answer(200, {})
     }
     const path = url.replace('https://api.github.com/repos/Kenaa/Last-Trees-of-Male/', '')
     if (path === url) throw new Error(`unexpected address ${url}`)
@@ -251,7 +262,7 @@ export function makeGoogle({ admin = 'owner@example.com', visitor = '' } = {}) {
     }
   }
   return {
-    admin, props, cache, files, mail, seen, state, repo, commits, old,
+    admin, store, stored, props, cache, files, mail, seen, state, repo, commits, old,
     rows: (name: string) => {
       const [head = [], ...rest] = sheets.get(name)?.rows ?? []
       return rest.map((row) => Object.fromEntries(head.map((key, i) => [key, row[i] ?? ''])))

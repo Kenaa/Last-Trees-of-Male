@@ -4,8 +4,8 @@ import { emptyDraft, toPayload, type Draft } from '../../src/lib/draft'
 import { makeGoogle } from '../unit/google-stand-in'
 import { answer, choose, expect, looksRight, SCRIPT, test } from './helpers'
 
-const photo = readFileSync(new URL('../../public/photos/MLE-0001-1.jpg', import.meta.url)).toString('base64')
-const thumb = readFileSync(new URL('../../public/photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
+const photo = readFileSync(new URL('../photos/MLE-0001-1.jpg', import.meta.url)).toString('base64')
+const thumb = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
 const MOD = 'mod@example.com'
 
 /** The app on top of the real Google script, with Google and GitHub played by the stand-in. */
@@ -13,6 +13,7 @@ async function start(page: Page, ...records: Partial<Draft>[]) {
   const google = makeGoogle()
   google.asAdmin('setup')
   google.props.set('GITHUB_TOKEN', 'key')
+  google.props.set('PHOTO_KEY', 'photo-key')
   const heard: string[] = []
   const ask = (action: string, more: object = {}) => google.post({ kind: 'moderate', action, ...more })
   const code = (email: string) => google.mail.filter((m) => m.to === email && /^\d{6} is/.test(m.subject)).at(-1)!.subject.slice(0, 6)

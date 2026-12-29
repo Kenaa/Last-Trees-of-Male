@@ -19,4 +19,8 @@ export const CITY_BOUNDS: [number, number, number, number] = [73.44, 4.13, 73.6,
 export const MALE_BOUNDS: [number, number, number, number] = [73.4995, 4.1675, 73.5204, 4.1818]
 export const MALE_CENTRE = { lat: 4.1755, lng: 73.5093 }
 
+/** Where the photographs are kept, with no slash at the end. The Google script puts them there. See google/README.md. */
+export const PHOTO_URL: string = import.meta.env.VITE_PHOTO_URL ?? ''
+export const photoAt = (path: string) => `${PHOTO_URL}/${path}`
+
 export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, '')

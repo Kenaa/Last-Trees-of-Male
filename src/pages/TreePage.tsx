@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { LoadFailed, Loading } from '../components/Shell'
 import { useToast } from '../components/Toast'
 import { TreeMark } from '../components/TreeMark'
-import { asset } from '../config'
+import { photoAt } from '../config'
 import { pick, useLanguage } from '../i18n'
 import { formatDate, splitPlace } from '../lib/format'
 import { useBack, usePage, useRegister } from '../lib/hooks'
@@ -156,7 +156,7 @@ function Pictures({ tree, spot, place }: { tree: Tree; spot: { lat: number; lng:
         <ul ref={row} tabIndex={total > 1 ? 0 : undefined} aria-label={t('add.photos')} className="m-0 flex h-full snap-x snap-mandatory list-none overflow-x-auto p-0 [scrollbar-width:none] focus-visible:-outline-offset-3">
           {tree.photos.map((photo, i) => (
             <li key={photo.src} className="relative h-full w-full shrink-0 snap-center">
-              <img src={asset(photo.src)} alt={pick(photo.alt, lang)?.text ?? t('tree.photoAlt', { place })} decoding="async" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} style={{ backgroundImage: `url("${asset(photo.thumb)}")` }} className="h-full w-full bg-cover bg-[50%_30%] object-cover object-[50%_30%]" />
+              <img src={photoAt(photo.src)} alt={pick(photo.alt, lang)?.text ?? t('tree.photoAlt', { place })} decoding="async" loading={i ? 'lazy' : 'eager'} fetchPriority={i ? 'auto' : 'high'} style={{ backgroundImage: `url("${photoAt(photo.thumb)}")` }} className="h-full w-full bg-cover bg-[50%_30%] object-cover object-[50%_30%]" />
               <p className="absolute end-4 bottom-9 m-0 rounded-md bg-ground px-1.5 text-[0.8125rem] text-ink">
                 {[photo.credit && t('tree.photoBy', { name: photo.credit }), total > 1 && t('tree.photoCount', { n: i + 1, total })].filter(Boolean).join(lang === 'dv' ? '، ' : '. ')}
               </p>

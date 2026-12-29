@@ -10,7 +10,7 @@ const DONATE = { VITE_DONATE_BANK: 'Test Bank', VITE_DONATE_NAME: 'Test Name', V
 
 const server = (port: number, dhivehi: 'on' | 'off', folder: string) => ({
   command: `npm run build && npx vite preview --port ${port} --strictPort --bypass-lock`,
-  env: { VITE_SUBMIT_URL: 'https://script.google.com/macros/s/test/exec', VITE_DHIVEHI: dhivehi, OUT_DIR: folder, ...DONATE },
+  env: { VITE_SUBMIT_URL: 'https://script.google.com/macros/s/test/exec', VITE_DHIVEHI: dhivehi, VITE_PHOTO_URL: `http://localhost:${PORT + 2}`, OUT_DIR: folder, ...DONATE },
   port,
   reuseExistingServer: !process.env.CI,
   timeout: 120_000,
@@ -35,5 +35,5 @@ export default defineConfig({
     { name: 'english', grepInvert: /@dhivehi/, use: { baseURL: address(PORT) } },
     { name: 'dhivehi', grep: /@dhivehi|@both/, use: { baseURL: address(PORT + 1) } },
   ],
-  webServer: [server(PORT, 'off', 'dist'), server(PORT + 1, 'on', 'dist-dhivehi')],
+  webServer: [{ command: `node tests/photo-server.mjs ${PORT + 2}`, port: PORT + 2, reuseExistingServer: !process.env.CI }, server(PORT, 'off', 'dist'), server(PORT + 1, 'on', 'dist-dhivehi')],
 })

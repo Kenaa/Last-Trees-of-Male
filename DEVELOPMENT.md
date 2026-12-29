@@ -24,6 +24,7 @@ Settings for a build:
 | Name | What it is |
 | --- | --- |
 | `VITE_SUBMIT_URL` | The address of the Google script that receives records. Put it in `.env.production` in this folder and commit that file, because the site is built from what is on GitHub. Without it the app keeps records on the phone and says that sending is not switched on. |
+| `VITE_PHOTO_URL` | The address of the photographs, with no slash at the end. The Google script has the same one in `PHOTOS`. |
 | `VITE_DHIVEHI` | `on` shows the Dhivehi version and the button for it. It is `off` in `.env.production`. While it is off, Dhivehi links open the same page in English. |
 | `VITE_DONATE_BANK`, `VITE_DONATE_NAME`, `VITE_DONATE_ACCOUNT` | The bank account that receives donations. All three are needed before the account shows. |
 | `VITE_DONATE_NAME_SHOWN` | How the bank shortens the account name, so people recognise it when they send. |
@@ -33,12 +34,12 @@ Settings for a build:
 
 ## Publish it
 
-`.github/workflows/publish.yml` builds the app and puts it online each time something changes on `main`, apart from the guides and the Google script. Approving a tree in the dashboard does that too. It needs one setting on GitHub: **Settings**, **Pages**, **Source**, **GitHub Actions**.
+`.github/workflows/publish.yml` builds the app and puts it online each time something changes on `main`, apart from the guides, the Google script and the photo worker. The photo worker is put online in Cloudflare. Approving a tree in the dashboard does that too. It needs one setting on GitHub: **Settings**, **Pages**, **Source**, **GitHub Actions**.
 
 ## How it fits together
 
 ```
-phone → google/Code.gs → private Sheet and Drive → you or a moderator approve → a commit to public/data → the site
+phone → google/Code.gs → private Sheet and Drive → you or a moderator approve → a commit to public/data, and photographs to Cloudflare R2 → the site
 ```
 
 | Folder | What is in it |
@@ -49,6 +50,7 @@ phone → google/Code.gs → private Sheet and Drive → you or a moderator appr
 | `src/i18n` | Every word, in English and Dhivehi |
 | `public/data/trees.json` | The register. The Google script writes it, so please correct records in the Sheet and not here. |
 | `public/map` | The street map, cut from open data so that it works offline. `tools/build-map.py` makes it. |
+| `photos-worker` | The Cloudflare Worker that keeps and shows the photographs |
 | `google` | The script and dashboard that run in Google, and [how to set them up](google/README.md) |
 
 ## Numbers

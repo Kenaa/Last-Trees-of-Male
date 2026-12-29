@@ -39,10 +39,10 @@ Each place counts from 1. A number is never given to a second tree, even if the 
 
 It is a [React](https://react.dev) app written in TypeScript and built with Vite. It is a progressive web app, so it installs from the browser and works offline. The map is drawn with MapLibre from street data kept inside the app.
 
-There is no server to pay for. Records go to a Google script, which keeps them in a private Sheet and Drive folder until they are approved. An approved tree is saved to this repository, and the site rebuilds itself.
+Records go to a Google script, which keeps them in a private Sheet and Drive folder until they are approved. An approved tree is saved to this repository, its photographs go to Cloudflare R2, and the site rebuilds itself.
 
 ```
-phone → Google script → private Sheet and Drive → a moderator approves → this repository → the site
+phone → Google script → private Sheet and Drive → a moderator approves → this repository and the photo store → the site
 ```
 
 | Folder | What is in it |
@@ -52,6 +52,7 @@ phone → Google script → private Sheet and Drive → a moderator approves →
 | `src/i18n` | Every word, in English and Dhivehi |
 | `public/data/trees.json` | The register itself. The Google script writes it, so please don't edit it by hand. |
 | `public/map` | The street map |
+| `photos-worker` | The small Cloudflare Worker that keeps and shows the photographs |
 | `google` | The script and dashboard, and [how to set them up](google/README.md) |
 | `tests` | The unit and browser tests |
 

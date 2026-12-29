@@ -8,14 +8,15 @@ import { expect, test } from './helpers'
 // doGet adds these two lines when Google serves the page
 const html = readFileSync(new URL('../../google/Admin.html', import.meta.url), 'utf8')
   .replace('<head>', '<head><title>Last Trees: to review</title><meta name="viewport" content="width=device-width, initial-scale=1">')
-const photo = readFileSync(new URL('../../public/photos/MLE-0001-1.jpg', import.meta.url)).toString('base64')
-const thumb = readFileSync(new URL('../../public/photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
+const photo = readFileSync(new URL('../photos/MLE-0001-1.jpg', import.meta.url)).toString('base64')
+const thumb = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
 
 /** Opens the real dashboard page on top of the real script, with Google and GitHub played by the stand-in. */
 async function open(page: Page, ...records: Partial<Draft>[]) {
   const google = makeGoogle()
   google.asAdmin('setup')
   google.props.set('GITHUB_TOKEN', 'key')
+  google.props.set('PHOTO_KEY', 'photo-key')
   for (const from of records) {
     const draft = emptyDraft({ status: 'standing', pin: { lat: 4.1735, lng: 73.5098 }, consent: true, people: true, ...from })
     expect(google.post({ ...toPayload({ ...draft, photos: [{}] as never }, 'en'), photos: [{ full: photo, thumb }] })).toEqual({ ok: true })

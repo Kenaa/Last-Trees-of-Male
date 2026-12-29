@@ -125,8 +125,8 @@ describe('the published data', () => {
       if (one.lat !== null) expect(one.lat > 4.1 && one.lat < 4.3 && one.lng! > 73.4 && one.lng! < 73.6).toBe(true)
     }
   })
-  it('has every photograph it names', () => {
-    for (const photo of register.trees.flatMap((t) => t.photos))
-      for (const path of [photo.src, photo.thumb]) expect(readFileSync(new URL(`../../public/${path}`, import.meta.url)).length).toBeGreaterThan(1000)
+  it('names every photograph after its tree, as the photo store expects', () => {
+    for (const tree of register.trees)
+      for (const photo of tree.photos) for (const path of [photo.src, photo.thumb]) expect(path).toMatch(new RegExp(`^photos/${tree.id}-\\d+(-s)?\\.jpg$`))
   })
 })

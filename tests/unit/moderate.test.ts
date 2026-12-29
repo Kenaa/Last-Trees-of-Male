@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, toPayload, type Draft } from '../../src/lib/draft'
 import { makeGoogle } from './google-stand-in'
 
-const thumb = readFileSync(new URL('../../public/photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
+const thumb = readFileSync(new URL('../photos/MLE-0001-1-s.jpg', import.meta.url)).toString('base64')
 const record = (from: Partial<Draft> = {}, photos: unknown[] = []) => ({
   ...toPayload(emptyDraft({ status: 'standing', pin: { lat: 4.1755, lng: 73.5093 }, place: 'Majeedhee Magu', ward: 'galolhu', consent: true, people: true, name: 'Sender', email: 'sender@example.com', photos: photos as [], ...from }), 'en'),
   photos,
@@ -29,6 +29,7 @@ beforeEach(() => {
   google = makeGoogle()
   google.asAdmin('setup')
   google.props.set('GITHUB_TOKEN', 'key')
+  google.props.set('PHOTO_KEY', 'photo-key')
   owner = signIn(google.admin)
   expect(ask('invite', { token: owner, name: 'Moderator A', email: 'A@example.com' }).ok).toBe(true)
   mod = signIn('a@example.com')

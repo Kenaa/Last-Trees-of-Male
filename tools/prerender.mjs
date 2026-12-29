@@ -15,7 +15,7 @@ const vite = await createServer({ root, mode: 'production', server: { middleware
 const { en } = await vite.ssrLoadModule('/src/i18n/en.ts')
 const { dv } = await vite.ssrLoadModule('/src/i18n/dv.ts')
 const { namesOf } = await vite.ssrLoadModule('/src/lib/register.ts')
-const { DHIVEHI, DONATE } = await vite.ssrLoadModule('/src/config.ts')
+const { DHIVEHI, DONATE, photoAt } = await vite.ssrLoadModule('/src/config.ts')
 const base = vite.config.base
 await vite.close()
 
@@ -29,13 +29,13 @@ const url = (lang, page) => site + base + [lang === 'dv' && 'dv', page].filter(B
 function fill(lang, page, title, description, image, listed = true) {
   const t = words[lang]
   const full = title ? `${title} | ${t.app}` : t.app
-  const picture = `${site}${base}${image ?? 'icons/icon-512.png'}`
+  const picture = image ? photoAt(image) : `${site}${base}icons/icon-512.png`
   const head = [
     listed && `<link rel="canonical" href="${url(lang, page)}" />`,
     listed && DHIVEHI && `<link rel="alternate" hreflang="en" href="${url('en', page)}" />`,
     listed && DHIVEHI && `<link rel="alternate" hreflang="dv" href="${url('dv', page)}" />`,
     listed && DHIVEHI && `<link rel="alternate" hreflang="x-default" href="${url('en', page)}" />`,
-    image && `<link rel="preload" as="image" href="${escape(base + image)}" fetchpriority="high" />`,
+    image && `<link rel="preload" as="image" href="${escape(photoAt(image))}" fetchpriority="high" />`,
     !listed && `<meta name="robots" content="noindex" />`,
     `<meta property="og:title" content="${escape(full)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,

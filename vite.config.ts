@@ -1,12 +1,15 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // GitHub Pages serves the project under this path. Set BASE_PATH=/ for a domain of its own.
 const base = process.env.BASE_PATH ?? '/Last-Trees-of-Male/'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const photos = loadEnv(mode, import.meta.dirname, 'VITE_').VITE_PHOTO_URL ?? ''
+  return {
   base,
   plugins: [
     react(),
@@ -46,10 +49,12 @@ export default defineConfig({
             options: { cacheName: 'register', networkTimeoutSeconds: 4 },
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/photos/'),
+            urlPattern: new RegExp(`^${photos.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/photos/`),
             handler: 'CacheFirst',
             options: {
               cacheName: 'photos',
+              // they come from another address, and only an open answer can be kept
+              fetchOptions: { mode: 'cors', credentials: 'omit' },
               expiration: { maxEntries: 300, purgeOnQuotaError: true },
             },
           },
@@ -64,4 +69,5 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
   },
   test: { include: ['tests/unit/**/*.test.ts'], env: { VITE_DHIVEHI: 'on' } },
+  }
 })

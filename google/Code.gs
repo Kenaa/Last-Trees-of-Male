@@ -12,6 +12,8 @@
 
 var REPO = 'Kenaa/Last-Trees-of-Male';
 var DATA = 'data/trees.json';
+/** Where the published photographs are kept: the address of photos-worker/worker.js. The app has the same one in .env.production. */
+var PHOTOS = 'https://trees-photos.ahuliha.mv';
 /** Where a tree is: Male’, Hulhumale’, Villingili, or an island outside the city. Each counts from 1. */
 var PREFIXES = ['MLE', 'HML', 'VIL', 'MDV'];
 
@@ -1079,24 +1081,59 @@ function commit_(rows, message) {
 
   var next = { version: 1, updated: there.updated, trees: trees };
   var changed = JSON.stringify(next.trees) !== JSON.stringify(there.trees);
-  if (!changed && !files.length) return faults;
-  next.updated = now_().slice(0, 10);
-
-  var entries = files.map(function (f) {
-    return entry_(dir + f.path, github_('post', 'git/blobs', { content: Utilities.base64Encode(f.bytes), encoding: 'base64' }).sha);
-  });
-  // photographs of trees that were hidden come off the site too
+  // photographs of trees that were hidden go too
   var kept = {};
   trees.forEach(function (t) { t.photos.forEach(function (p) { kept[p.src] = kept[p.thumb] = true; }); });
+  if (!changed && !files.length) return faults.concat(dropPhotos_(kept));
+  next.updated = now_().slice(0, 10);
+
+  files.forEach(function (f) { store_('put', f.path, f.bytes); });
+  // written down first, so that a photograph is not forgotten when something goes wrong half way
+  var drops = list_(props.getProperty('PHOTO_DROPS'));
   there.trees.forEach(function (t) {
-    t.photos.forEach(function (p) { [p.src, p.thumb].forEach(function (path) { if (!kept[path]) entries.push(entry_(dir + path, null)); }); });
+    t.photos.forEach(function (p) { [p.src, p.thumb].forEach(function (path) { if (!kept[path] && drops.indexOf(path) < 0) drops.push(path); }); });
   });
-  entries.push(entry_(dir + DATA, github_('post', 'git/blobs', { content: JSON.stringify(next, null, 1) + '\n', encoding: 'utf-8' }).sha));
+  if (drops.length) props.setProperty('PHOTO_DROPS', JSON.stringify(drops));
+  var entries = [entry_(dir + DATA, github_('post', 'git/blobs', { content: JSON.stringify(next, null, 1) + '\n', encoding: 'utf-8' }).sha)];
 
   var tree = github_('post', 'git/trees', { base_tree: base, tree: entries }).sha;
   var commit = github_('post', 'git/commits', { message: message, tree: tree, parents: [head] }).sha;
   github_('patch', 'git/refs/heads/' + branch, { sha: commit, force: false });
-  return faults;
+  return faults.concat(dropPhotos_(kept));
+}
+
+/** Deletes the photographs that the site no longer shows. What cannot be deleted now is tried again at the next update. */
+function dropPhotos_(kept) {
+  var props = props_();
+  var left = list_(props.getProperty('PHOTO_DROPS')).filter(function (path) {
+    if (kept[path]) return false;
+    try {
+      store_('delete', path);
+      return false;
+    } catch (err) {
+      console.warn(err);
+      return true;
+    }
+  });
+  if (!left.length) {
+    props.deleteProperty('PHOTO_DROPS');
+    return [];
+  }
+  props.setProperty('PHOTO_DROPS', JSON.stringify(left));
+  return [{ id: 'photographs', what: 'Photographs of a hidden tree could not be deleted yet, so somebody with their address can still open them. Open Published in the dashboard and choose "Send changes in the Sheet to the site" to try again.' }];
+}
+
+/** Puts one photograph in the photo store, or takes it out. */
+function store_(method, path, bytes) {
+  var key = props_().getProperty('PHOTO_KEY');
+  if (!key) throw new Error('There is no key for the photographs yet. Add PHOTO_KEY under Project Settings, Script properties.');
+  var options = { method: method, headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true };
+  if (bytes) {
+    options.contentType = 'image/jpeg';
+    options.payload = bytes;
+  }
+  var code = UrlFetchApp.fetch(PHOTOS + '/' + path, options).getResponseCode();
+  if (code >= 300) throw new Error(code === 401 ? 'The photo store did not accept the key. Check PHOTO_KEY under Project Settings, Script properties.' : 'The photo store answered ' + code + '. Try again in a few minutes.');
 }
 
 function entry_(path, sha) { return { path: path, mode: '100644', type: 'blob', sha: sha }; }
@@ -1223,61 +1260,6 @@ function setup() {
   console.log('Ready. The Sheet is ' + file.getUrl());
 }
 
-/**
- * Run this once from the editor when the app moves from the test site to its own address. It gives every tree a new
- * number, counting from 1 in each place, and starts publishing to the new repository. It changes nothing when something
- * is not ready, and does nothing the second time.
- */
-function renumberForLaunch() {
-  onlyFromEditor_();
-  var props = props_();
-  if (props.getProperty('RENUMBERED')) return console.log('This was done on ' + props.getProperty('RENUMBERED') + '. Nothing was changed.');
-  var before = ['REPO', 'BRANCH', 'SITE_DIR', 'SITE_URL'].filter(function (key) { return props.getProperty(key); });
-  if (before.length) throw new Error('Delete these script properties first, because they point to the test site: ' + before.join(', ') + '.');
-  // stops here when the key does not fit the new repository
-  var site = github_('get', 'contents/public/' + DATA + '?ref=main', null, 'application/vnd.github.raw+json');
-  var there = {};
-  site.trees.forEach(function (t) { there[t.id] = true; });
-
-  var done = locked_(function () {
-    var last = {};
-    var renamed = {};
-    PREFIXES.forEach(function (prefix) { last[prefix] = 0; });
-    var trees = read_('Trees');
-    // the tree that is on the new site already goes first, whatever the order of the rows
-    trees.sort(function (a, b) { return (b.id === 'MLE-0018') - (a.id === 'MLE-0018') || a._row - b._row; });
-    trees.forEach(function (t) {
-      var prefix = prefix_(t.island, t.ward, t.lat, t.lng);
-      renamed[t.id] = prefix + '-' + ('000' + ++last[prefix]).slice(-4);
-    });
-    trees.forEach(function (t) {
-      var id = renamed[t.id];
-      var photos = list_(t.photos).filter(Boolean).map(function (p) {
-        var copy = JSON.parse(JSON.stringify(p));
-        ['src', 'thumb'].forEach(function (key) { if (copy[key]) copy[key] = copy[key].replace(t.id, id); });
-        // what the new site does not have yet has to be sent to it
-        if (!there[id] && copy.full) copy.waiting = true;
-        return copy;
-      });
-      update_('Trees', t._row, { id: id, photos: JSON.stringify(photos) });
-    });
-    read_('Submissions').forEach(function (s) {
-      var changes = {};
-      ['treeId', 'result'].forEach(function (key) { if (renamed[s[key]]) changes[key] = renamed[s[key]]; });
-      if (Object.keys(changes).length) update_('Submissions', s._row, changes);
-    });
-    read_('Messages').forEach(function (m) { if (renamed[m.tree]) update_('Messages', m._row, { tree: renamed[m.tree] }); });
-    PREFIXES.forEach(function (prefix) { props.setProperty('LAST_' + prefix, String(last[prefix])); });
-    props.setProperty('RENUMBERED', now_());
-    var list = Object.keys(renamed).map(function (id) { return id + ' is now ' + renamed[id]; });
-    log_('setup', 'Renumbered: ' + list.join(', '));
-    if (trees.some(function (t) { return !there[renamed[t.id]]; })) dirty_();
-    return list;
-  });
-  CacheService.getScriptCache().remove('species');
-  console.log(done.join('\n') + '\nDone. Now update both deployments.');
-}
-
 function onlyFromEditor_() {
   var who = Session.getActiveUser().getEmail();
   if (!who || who !== Session.getEffectiveUser().getEmail()) throw new Error('Run this from the script editor.');
@@ -1297,7 +1279,7 @@ function seed_() {
   var props = props_();
   var site = 'https://raw.githubusercontent.com/' + (props.getProperty('REPO') || REPO) + '/' + (props.getProperty('BRANCH') || 'main') + '/' + (props.getProperty('SITE_DIR') || 'public/');
   // a copy in Drive, so a tree can be hidden and shown again without losing its photographs
-  var copy = function (path) { return folder_().createFile(UrlFetchApp.fetch(site + path).getBlob().setName(path.replace('photos/', ''))).getId(); };
+  var copy = function (path) { return folder_().createFile(UrlFetchApp.fetch(PHOTOS + '/' + path).getBlob().setName(path.replace('photos/', ''))).getId(); };
   JSON.parse(UrlFetchApp.fetch(site + DATA).getContentText()).trees.forEach(function (t) {
     t.photos.forEach(function (p) { p.full = copy(p.src); p.small = copy(p.thumb); });
     append_('Trees', {
