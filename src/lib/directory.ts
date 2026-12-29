@@ -41,7 +41,7 @@ export function readDirectory(found: unknown): Directory {
 }
 
 async function get(address: string, wait = 8_000): Promise<unknown> {
-  const response = await fetch(address, { credentials: 'omit', signal: AbortSignal.timeout(wait) })
+  const response = await fetch(address, { signal: AbortSignal.timeout(wait) })
   if (!response.ok) throw new Error(`${address}: ${response.status}`)
   return response.json()
 }
