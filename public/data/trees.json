@@ -14,6 +14,7 @@
    "ward": "henveiru",
    "lat": 4.17597,
    "lng": 73.51334,
+   "privateLand": true,
    "notes": {
     "en": "At first they cut down the full canopy, then they took down the tree."
    },
@@ -38,7 +39,7 @@
     {
      "status": "lost",
      "date": "2026-07-08",
-     "reason": "unknown"
+     "reason": "building-damage"
     }
    ],
    "recorded": "2026-09-06",
