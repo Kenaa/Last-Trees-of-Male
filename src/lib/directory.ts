@@ -123,12 +123,14 @@ export async function countTrees(address: string): Promise<number | null> {
 }
 
 const plain = (text: string) => text.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
+/** A name people still search for, where the island's own name does not hold it. */
+const ALSO: Record<string, string> = { Hulhumeedhoo: 'Hulhudhoo' }
 /** Islands whose name holds these letters, the ones that start with them first. */
 export function findIslands(atolls: Atoll[], text: string) {
   const wanted = plain(text)
   if (!wanted) return []
   return atolls
     .flatMap((atoll) => atoll.islands.map((place) => ({ atoll, place, name: plain(place[0]) })))
-    .filter(({ name }) => name.includes(wanted))
+    .filter(({ name, place }) => name.includes(wanted) || plain(ALSO[place[0]] ?? '').includes(wanted))
     .sort((a, b) => Number(b.name.startsWith(wanted)) - Number(a.name.startsWith(wanted)) || a.name.localeCompare(b.name))
 }

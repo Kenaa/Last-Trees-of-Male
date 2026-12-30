@@ -20,7 +20,7 @@ describe('the list of islands that have joined', () => {
   })
   it('knows the outline of every island but the ones that share land with another', () => {
     const without = all.flatMap((atoll) => landOf(atoll).flatMap((land, i) => (land ? [] : [atoll.islands[i][0]])))
-    expect(without.sort()).toEqual(['Feydhoo', 'Hulhudhoo', 'Isdhoo', 'Kalaidhoo', 'Maradhoo', 'Meedhoo'])
+    expect(without.sort()).toEqual(['Feydhoo', 'Maradhoo'])
     const every = all.flatMap(landOf).filter(Boolean)
     expect(new Set(every).size).toBe(every.length)
   })
@@ -52,8 +52,13 @@ describe('the map of the atolls', () => {
   it('has 20 atolls and every inhabited island once', () => {
     expect(all).toHaveLength(20)
     const keys = all.flatMap((atoll) => atoll.islands.map(([name]) => keyOf(atoll, name)))
-    expect(keys).toHaveLength(187)
-    expect(new Set(keys).size).toBe(187)
+    expect(keys).toHaveLength(185)
+    expect(new Set(keys).size).toBe(185)
+  })
+  it('has one entry for two communities that count as one island, and finds it by either name', () => {
+    for (const [text, code, name] of [['isdhoo', 'L', 'Isdhoo-Kalaidhoo'], ['kalaidhoo', 'L', 'Isdhoo-Kalaidhoo'], ['hulhudhoo', 'S', 'Hulhumeedhoo'], ['meedhoo', 'S', 'Hulhumeedhoo']]) {
+      expect(findIslands(all, text).map(({ atoll, place }) => keyOf(atoll, place[0]))).toContain(`${code}/${name}`)
+    }
   })
   it('finds an island by any part of its name, and both of two with one name', () => {
     expect(findIslands(all, 'thinadhoo').map(({ atoll }) => atoll.code).sort()).toEqual(['GDh', 'V'])
