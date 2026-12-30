@@ -161,14 +161,15 @@ function lay(atoll: Atoll, joined: Map<string, Joined>, size: Size, view: View):
     const w = joined ? tagWidth(spot.place[0]) : width(spot.place[0], LABEL) + 2
     const h = joined ? 26 : 16
     // a joined island's tag can stand further off, at the end of a short branch. The place that hides the least land wins.
-    const tries = (joined ? [14, 26, 40, 60] : [10]).flatMap((r) => {
+    // Another island's name stands close to it, or a little further off when that is the only room there is.
+    const tries = (joined ? [14, 26, 40, 60] : [10, 16]).flatMap((r) => {
       const near = r * 0.6
-      return [[x + r, y - h / 2], [x - r - w, y - h / 2], [x - w / 2, y + r], [x - w / 2, y - r - h], [x + near, y - near - h], [x - near - w, y - near - h], [x + near, y + near], [x - near - w, y + near]]
+      return [[x + r, y - h / 2], [x - r - w, y - h / 2], [x - w / 2, y + r], [x - w / 2, y - r - h], [x + near, y - near - h], [x - near - w, y - near - h], [x + near, y + near], [x - near - w, y + near]].map(([a, b]) => [a, b, r])
     })
     const free = tries
       .filter(([a, b]) => a > 3 && b > 2 && a + w < size.w - 3 && b + h < size.h - 16 && !taken.some((o) => a < o[2] && a + w > o[0] && b < o[3] && b + h > o[1]))
-      .map(([a, b]) => ({ x: a, y: b, w, h, hides: shore.filter(([p, q]) => p > a && p < a + w && q > b && q < b + h).length }))
-      .sort((one, other) => one.hides - other.hides)
+      .map(([a, b, r]) => ({ x: a, y: b, w, h, r, hides: shore.filter(([p, q]) => p > a && p < a + w && q > b && q < b + h).length }))
+      .sort((one, other) => (joined ? 0 : one.r - other.r) || one.hides - other.hides)
     spot.label = free[0]
     if (spot.label) taken.push([spot.label.x, spot.label.y, spot.label.x + w, spot.label.y + h])
   }

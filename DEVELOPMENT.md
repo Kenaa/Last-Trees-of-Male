@@ -61,7 +61,7 @@ npm run dev
 
 - `public/data/islands.json` is the list of islands that have joined. Every app reads the one on this site (`DIRECTORY` in `src/config.ts`), and uses its own copy when it can't. To add an island, add a line: `at` is the atoll's code and the island's name as they are in `public/map/atolls.json`, `codes` are its letters, and `address` is its site. To remove one, take its line out.
 - The number of trees comes from the island's own `data/trees.json`. The app may only read other sites on `github.io` (see the `Content-Security-Policy` in `index.html`). An island at another address still opens, without its number of trees.
-- `public/map/atolls.json` has the 20 atolls, where their 187 islands are, and the shapes of the reefs. The shapes and most positions come from OpenStreetMap through Overture Maps. The five islands of Addu that share land or a causeway are placed by hand.
+- `public/map/atolls.json` has the 20 atolls, where their 187 islands are, and the shapes of the reefs. The shapes and most positions come from OpenStreetMap through Overture Maps. The five islands of Addu that share land or a causeway are placed by hand, and so are Isdhoo and Kalaidhoo in Laamu, two communities on one island. The list follows Table P5 of the 2022 census. Kalhaidhoo in Laamu has a similar name but nobody has lived there since the tsunami of 2004, so it is not in the list.
 
 Settings for a build:
 

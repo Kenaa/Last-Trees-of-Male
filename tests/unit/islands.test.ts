@@ -18,9 +18,9 @@ describe('the list of islands that have joined', () => {
     expect(new Set(groups.flat())).toEqual(new Set(all))
     expect(groups.filter((parts) => parts.length === 2).map((parts) => [wholeName(parts[0]), ...parts.map(({ code }) => code)])).toContainEqual(['Maalhosmadulu', 'R', 'B'])
   })
-  it('knows the outline of every island but the ones of Addu that share land', () => {
+  it('knows the outline of every island but the ones that share land with another', () => {
     const without = all.flatMap((atoll) => landOf(atoll).flatMap((land, i) => (land ? [] : [atoll.islands[i][0]])))
-    expect(without.sort()).toEqual(['Feydhoo', 'Hulhudhoo', 'Maradhoo', 'Meedhoo'])
+    expect(without.sort()).toEqual(['Feydhoo', 'Hulhudhoo', 'Isdhoo', 'Kalaidhoo', 'Maradhoo', 'Meedhoo'])
     const every = all.flatMap(landOf).filter(Boolean)
     expect(new Set(every).size).toBe(every.length)
   })
