@@ -28,6 +28,19 @@ const middle = (all: Atoll[]) => {
   return [0, 1].map((i) => at.reduce((sum, p) => sum + p[i], 0) / at.length)
 }
 
+/** Where a line from the left or the right meets an atoll: on its outer edge, level with the middle of its islands. In map units. */
+function edge(atoll: Atoll, left: boolean) {
+  const [x, y] = middle([atoll])
+  const n = (atoll.reef.match(/-?[\d.]+/g) ?? []).map(Number)
+  const points = n.flatMap((a, i) => (i % 2 ? [] : [[a, n[i + 1]]]))
+  const near = Math.min(...points.map((p) => Math.abs(p[1] - y)))
+  const out = (p: number[]) => (left ? x - p[0] : p[0] - x)
+  // outwards from the middle, and no further than the first wide gap, so a reef that lies apart does not count
+  const row = points.filter((p) => Math.abs(p[1] - y) < near + 60).sort((a, b) => out(a) - out(b))
+  const stop = row.findIndex((p, i) => i > 0 && out(p) > 0 && out(p) - Math.max(0, out(row[i - 1])) > 150)
+  return stop > 0 ? row[stop - 1] : row[row.length - 1]
+}
+
 /** The sea the map is drawn on. It has its full size from the start, so nothing moves when the map comes. */
 export const seaClass = (atoll: boolean) => `relative overflow-hidden bg-sea ${atoll ? 'h-[52dvh] min-h-80' : 'min-h-[29rem] flex-1'}`
 
@@ -88,7 +101,7 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
     const all = halves(atolls).map((parts) => {
       const mine = parts.find(some(isHere))
       const has = parts.filter(some(Boolean))
-      return { parts, mine, has, first: mine ?? has[0] ?? parts[0], at: middle(has.length ? [mine ?? has[0]] : parts) }
+      return { parts, mine, has, first: mine ?? has[0] ?? parts[0], at: middle(parts) }
     }).sort((a, b) => a.at[1] - b.at[1])
     return [true, false].flatMap((left) => {
       const side = all.filter(({ parts }) => LEFT.has(parts[0].code) === left)
@@ -96,18 +109,41 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
       const ys: number[] = []
       side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + gap : gap / 2 + 2)))
       for (let i = ys.length - 1, next = size.h - 18 + gap / 2; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - gap)
-      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, x: view.x + at[0] * view.s, y: view.y + at[1] * view.s, end: ys[i], gap }))
+      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], gap,
+        ends: parts.map((atoll) => {
+          const [x, y] = edge(atoll, left)
+          return { atoll, x: view.x + x * view.s + (left ? -3 : 3), y: view.y + y * view.s }
+        }),
+      }))
     })
   }, [atolls, joined, size, view])
   const sign = (atoll: Atoll, mine?: Atoll) => <span className={`flex size-5 items-center justify-center rounded-(--r-tab) ${atoll === mine ? 'bg-action text-on-action' : 'bg-leaf text-on-leaf'}`}><TreeSign size={14} /></span>
   return (
     <>
       <svg aria-hidden="true" className="absolute inset-0 size-full">
-        {branches.map(({ parts, has, name, left, x, y, end }) => {
-          const some = has.length > 0
-          const words = 12 + width(name, '700 14px Madefor, sans-serif') + (some && parts.length === 1 ? 26 : 0) + 6
-          const to = left ? words : size.w - words
-          return <path key={name} d={`M${x} ${y}C${(x + to) / 2} ${y} ${(x + to) / 2} ${end} ${to} ${end}`} fill="none" strokeLinecap="round" strokeWidth={some ? 2.6 : 1} opacity={some ? 1 : 0.55} className="stroke-(--branch)" />
+        {branches.map(({ parts, has, name, left, ends, end }) => {
+          const words = 12 + width(name, '700 14px Madefor, sans-serif') + (has.length > 0 && parts.length === 1 ? 26 : 0) + 6
+          const from = left ? words : size.w - words
+          const out = left ? 1 : -1
+          // the line is level at the name, then turns to the atoll. For two halves it turns to a fork just before them.
+          const [top, low] = ends.map(({ y }) => y).sort((a, b) => a - b)
+          const fork = low === undefined ? ends[0] : {
+            x: (left ? Math.min : Math.max)(...ends.map(({ x }) => x)) - out * 16,
+            y: Math.max(top + (low - top) * 0.3, Math.min(end, low - (low - top) * 0.3)),
+          }
+          const bend = fork.x - out * Math.max(0, Math.min(Math.abs(fork.y - end), Math.abs(fork.x - from) - 10))
+          const look = (some: boolean) => ({ fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: some ? 2.6 : 1.4, opacity: some ? 1 : 0.75, className: 'stroke-(--branch)' }) as const
+          return (
+            <g key={name}>
+              <path d={`M${from} ${end}H${bend}L${fork.x} ${fork.y}`} {...look(has.length > 0)} />
+              {ends.map(({ atoll, x, y }) => (
+                <g key={atoll.code}>
+                  {fork !== ends[0] && <path d={`M${fork.x} ${fork.y}L${x} ${y}`} {...look(has.includes(atoll))} />}
+                  <circle cx={x} cy={y} r={has.includes(atoll) ? 3.6 : 2.4} className="fill-(--branch)" />
+                </g>
+              ))}
+            </g>
+          )
         })}
       </svg>
       {branches.map(({ parts, has, mine, first, name, left, end, gap }) => (
