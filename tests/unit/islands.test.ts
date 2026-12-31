@@ -52,11 +52,11 @@ describe('the map of the atolls', () => {
   it('has 20 atolls and every inhabited island once', () => {
     expect(all).toHaveLength(20)
     const keys = all.flatMap((atoll) => atoll.islands.map(([name]) => keyOf(atoll, name)))
-    expect(keys).toHaveLength(185)
-    expect(new Set(keys).size).toBe(185)
+    expect(keys).toHaveLength(184)
+    expect(new Set(keys).size).toBe(184)
   })
   it('has one entry for two communities that count as one island, and finds it by either name', () => {
-    for (const [text, code, name] of [['isdhoo', 'L', 'Isdhoo-Kalaidhoo'], ['kalaidhoo', 'L', 'Isdhoo-Kalaidhoo'], ['hulhudhoo', 'S', 'Hulhumeedhoo'], ['meedhoo', 'S', 'Hulhumeedhoo']]) {
+    for (const [text, code, name] of [['isdhoo', 'L', 'Isdhoo-Kalaidhoo'], ['kalaidhoo', 'L', 'Isdhoo-Kalaidhoo'], ['hulhudhoo', 'S', 'Hulhumeedhoo'], ['meedhoo', 'S', 'Hulhumeedhoo'], ['maradhoo-feydhoo', 'S', 'Maradhoo']]) {
       expect(findIslands(all, text).map(({ atoll, place }) => keyOf(atoll, place[0]))).toContain(`${code}/${name}`)
     }
   })

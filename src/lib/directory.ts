@@ -124,7 +124,7 @@ export async function countTrees(address: string): Promise<number | null> {
 
 const plain = (text: string) => text.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
 /** A name people still search for, where the island's own name does not hold it. */
-const ALSO: Record<string, string> = { Hulhumeedhoo: 'Hulhudhoo' }
+const ALSO: Record<string, string> = { Hulhumeedhoo: 'Hulhudhoo', Maradhoo: 'Maradhoo-Feydhoo' }
 /** Islands whose name holds these letters, the ones that start with them first. */
 export function findIslands(atolls: Atoll[], text: string) {
   const wanted = plain(text)
