@@ -105,11 +105,13 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
     }).sort((a, b) => a.at[1] - b.at[1])
     return [true, false].flatMap((left) => {
       const side = all.filter(({ parts }) => LEFT.has(parts[0].code) === left)
-      const gap = Math.min(76, (size.h - 20) / side.length)
+      // the same free space under each name, whether it has two halves below it or stands alone
+      const tall = side.map(({ parts }) => (parts.length > 1 ? 58 : 24))
+      const free = Math.min(32, (size.h - 44 - tall.reduce((sum, h) => sum + h, 0)) / (side.length - 1))
       const ys: number[] = []
-      side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + gap : gap / 2 + 2)))
-      for (let i = ys.length - 1, next = size.h - 18 + gap / 2; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - gap)
-      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], gap,
+      side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + tall[i - 1] + free : 26)))
+      for (let i = ys.length - 1, next = size.h - 18 + free; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - tall[i] - free + (i === ys.length - 1 ? 12 : 0))
+      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], room: tall[i] + free,
         ends: parts.map((atoll) => {
           const [x, y] = edge(atoll, left)
           return { atoll, x: view.x + x * view.s + (left ? -3 : 3), y: view.y + y * view.s }
@@ -146,13 +148,13 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
           )
         })}
       </svg>
-      {branches.map(({ parts, has, mine, first, name, left, end, gap }) => (
+      {branches.map(({ parts, has, mine, first, name, left, end, room }) => (
         <button
           key={name}
           type="button"
           onClick={() => onAtoll(first)}
           // the name is level with the end of its branch, and the two halves are under it
-          style={{ top: end - 12, minHeight: Math.min(gap, 48), [left ? 'left' : 'right']: 12 }}
+          style={{ top: end - 12, minHeight: Math.min(room, 48), [left ? 'left' : 'right']: 12 }}
           className={`press absolute flex flex-col text-sm leading-6 font-bold whitespace-nowrap text-ink ${left ? 'items-start' : 'items-end'}`}
         >
           <span className={`flex items-center gap-1.5 ${left ? '' : 'flex-row-reverse'}`}>
