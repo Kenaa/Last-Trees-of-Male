@@ -23,22 +23,19 @@ function fit([x0, y0, x1, y1]: number[], { w, h }: Size, top: number, side: numb
   const s = Math.max(0.001, Math.min((w - 2 * side) / (x1 - x0), (h - top - bottom) / (y1 - y0)))
   return { s, x: (w - s * (x1 + x0)) / 2, y: top + (h - top - bottom - s * (y1 - y0)) / 2 - s * y0 }
 }
-const middle = (all: Atoll[]) => {
-  const at = all.flatMap(({ islands }) => islands.map(([, lat, lng]) => unit(lat, lng)))
-  return [0, 1].map((i) => at.reduce((sum, p) => sum + p[i], 0) / at.length)
-}
 
-/** Where a line from the left or the right meets an atoll: on its outer edge, level with the middle of its islands. In map units. */
-function edge(atoll: Atoll, left: boolean) {
-  const [x, y] = middle([atoll])
-  const n = (atoll.reef.match(/-?[\d.]+/g) ?? []).map(Number)
-  const points = n.flatMap((a, i) => (i % 2 ? [] : [[a, n[i + 1]]]))
-  const near = Math.min(...points.map((p) => Math.abs(p[1] - y)))
-  const out = (p: number[]) => (left ? x - p[0] : p[0] - x)
-  // outwards from the middle, and no further than the first wide gap, so a reef that lies apart does not count
-  const row = points.filter((p) => Math.abs(p[1] - y) < near + 60).sort((a, b) => out(a) - out(b))
-  const stop = row.findIndex((p, i) => i > 0 && out(p) > 0 && out(p) - Math.max(0, out(row[i - 1])) > 150)
-  return stop > 0 ? row[stop - 1] : row[row.length - 1]
+/** The centre of an atoll, or of two halves together, in map units. A reef that lies apart does not pull it away. */
+function centre(parts: Atoll[]) {
+  const points = parts.flatMap(({ reef }) => {
+    const n = (reef.match(/-?[\d.]+/g) ?? []).map(Number)
+    return n.flatMap((x, i) => (i % 2 ? [] : [[x, n[i + 1]]]))
+  })
+  const ys = points.map((p) => p[1])
+  const [top, low] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))]
+  const y = (top + low) / 2
+  const xs = points.filter((p) => Math.abs(p[1] - y) <= (low - top) / 4).map((p) => p[0]).sort((a, b) => a - b)
+  const at = (part: number) => xs[Math.floor((xs.length - 1) * part)]
+  return [(at(0.05) + at(0.95)) / 2, y]
 }
 
 /** The sea the map is drawn on. It has its full size from the start, so nothing moves when the map comes. */
@@ -101,7 +98,7 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
     const all = halves(atolls).map((parts) => {
       const mine = parts.find(some(isHere))
       const has = parts.filter(some(Boolean))
-      return { parts, mine, has, first: mine ?? has[0] ?? parts[0], at: middle(parts) }
+      return { parts, mine, has, first: mine ?? has[0] ?? parts[0], at: centre(parts) }
     }).sort((a, b) => a.at[1] - b.at[1])
     return [true, false].flatMap((left) => {
       const side = all.filter(({ parts }) => LEFT.has(parts[0].code) === left)
@@ -112,10 +109,7 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
       side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + tall[i - 1] + free : 26)))
       for (let i = ys.length - 1, next = size.h - 18 + free; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - tall[i] - free + (i === ys.length - 1 ? 12 : 0))
       return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], room: tall[i] + free,
-        ends: parts.map((atoll) => {
-          const [x, y] = edge(atoll, left)
-          return { atoll, x: view.x + x * view.s + (left ? -3 : 3), y: view.y + y * view.s }
-        }),
+x: view.x + at[0] * view.s, y: view.y + at[1] * view.s,
       }))
     })
   }, [atolls, joined, size, view])
@@ -123,27 +117,16 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
   return (
     <>
       <svg aria-hidden="true" className="absolute inset-0 size-full">
-        {branches.map(({ parts, has, name, left, ends, end }) => {
-          const words = 12 + width(name, '700 14px Madefor, sans-serif') + (has.length > 0 && parts.length === 1 ? 26 : 0) + 6
+        {branches.map(({ parts, has, name, left, x, y, end }) => {
+          const some = has.length > 0
+          const words = 12 + width(name, '700 14px Madefor, sans-serif') + (some && parts.length === 1 ? 26 : 0) + 6
           const from = left ? words : size.w - words
-          const out = left ? 1 : -1
-          // the line is level at the name, then turns to the atoll. For two halves it turns to a fork just before them.
-          const [top, low] = ends.map(({ y }) => y).sort((a, b) => a - b)
-          const fork = low === undefined ? ends[0] : {
-            x: (left ? Math.min : Math.max)(...ends.map(({ x }) => x)) - out * 16,
-            y: Math.max(top + (low - top) * 0.3, Math.min(end, low - (low - top) * 0.3)),
-          }
-          const bend = fork.x - out * Math.max(0, Math.min(Math.abs(fork.y - end), Math.abs(fork.x - from) - 10))
-          const look = (some: boolean) => ({ fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: some ? 2.6 : 1.4, opacity: some ? 1 : 0.75, className: 'stroke-(--branch)' }) as const
+          // level at the name, then one turn to the centre of the atoll
+          const bend = x - (left ? 1 : -1) * Math.max(0, Math.min(Math.abs(y - end), Math.abs(x - from) - 10))
           return (
             <g key={name}>
-              <path d={`M${from} ${end}H${bend}L${fork.x} ${fork.y}`} {...look(has.length > 0)} />
-              {ends.map(({ atoll, x, y }) => (
-                <g key={atoll.code}>
-                  {fork !== ends[0] && <path d={`M${fork.x} ${fork.y}L${x} ${y}`} {...look(has.includes(atoll))} />}
-                  <circle cx={x} cy={y} r={has.includes(atoll) ? 3.6 : 2.4} className="fill-(--branch)" />
-                </g>
-              ))}
+              <path d={`M${from} ${end}H${bend}L${x} ${y}`} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={some ? 2.6 : 1.4} opacity={some ? 1 : 0.75} className="stroke-(--branch)" />
+              <circle cx={x} cy={y} r={some ? 4 : 3} className="fill-(--branch)" />
             </g>
           )
         })}
