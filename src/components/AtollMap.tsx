@@ -191,7 +191,9 @@ function lay(atoll: Atoll, joined: Map<string, Joined>, size: Size, view: View):
       .filter(([a, b]) => a > 3 && b > 2 && a + w < size.w - 3 && b + h < size.h - 16 && !taken.some((o) => a < o[2] && a + w > o[0] && b < o[3] && b + h > o[1]))
       .map(([a, b, r]) => ({ x: a, y: b, w, h, r, hides: shore.filter(([p, q]) => p > a && p < a + w && q > b && q < b + h).length }))
       .sort((one, other) => (joined ? 0 : one.r - other.r) || one.hides - other.hides)
-    spot.label = free[0]
+    // an island that is an atoll of its own fills the map, so its name stands outside its eastern shore
+    const east = spots.length === 1 && shore.length ? shore.reduce((a, b) => (b[0] > a[0] ? b : a)) : null
+    spot.label = east && east[0] + 10 + w < size.w - 3 ? { x: east[0] + 10, y: east[1] - h / 2, w, h } : free[0]
     if (spot.label) taken.push([spot.label.x, spot.label.y, spot.label.x + w, spot.label.y + h])
   }
   return spots

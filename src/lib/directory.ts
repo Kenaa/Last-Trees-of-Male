@@ -13,9 +13,9 @@ export const unit = (lat: number, lng: number): [number, number] => [(lng - 72.5
 
 /** Atolls that are run as a north and a south half, by the name of the whole. Names: the atolls' official Dhivehi names. */
 const WHOLE: [name: string, north: string, south: string][] = [
-  ['Thiladhunmathi', 'HA', 'HDh'],
-  ['Miladhunmadulu', 'Sh', 'N'],
-  ['Maalhosmadulu', 'R', 'B'],
+  ['Thiladhun’madulu', 'HA', 'HDh'],
+  ['Milandhun’madulu', 'Sh', 'N'],
+  ['Maalhos’madulu', 'R', 'B'],
   ['Ari', 'AA', 'ADh'],
   ['Nilandhe', 'F', 'Dh'],
   ['Huvadhu', 'GA', 'GDh'],

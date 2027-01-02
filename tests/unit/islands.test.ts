@@ -16,7 +16,7 @@ describe('the list of islands that have joined', () => {
     const groups = halves(all)
     expect(groups).toHaveLength(14)
     expect(new Set(groups.flat())).toEqual(new Set(all))
-    expect(groups.filter((parts) => parts.length === 2).map((parts) => [wholeName(parts[0]), ...parts.map(({ code }) => code)])).toContainEqual(['Maalhosmadulu', 'R', 'B'])
+    expect(groups.filter((parts) => parts.length === 2).map((parts) => [wholeName(parts[0]), ...parts.map(({ code }) => code)])).toContainEqual(['Maalhos’madulu', 'R', 'B'])
   })
   it('knows the outline of every island but the ones that share land with another', () => {
     const without = all.flatMap((atoll) => landOf(atoll).flatMap((land, i) => (land ? [] : [atoll.islands[i][0]])))
@@ -63,6 +63,7 @@ describe('the map of the atolls', () => {
   it('finds an island by any part of its name, and both of two with one name', () => {
     expect(findIslands(all, 'thinadhoo').map(({ atoll }) => atoll.code).sort()).toEqual(['GDh', 'V'])
     expect(findIslands(all, "male'")[0].place[0]).toBe('Male’ City')
+    for (const text of ['fuvahmulah', "Fuvah'mulah", 'Fuvah’mulah']) expect(findIslands(all, text).map(({ atoll }) => atoll.code)).toEqual(['Gn'])
     expect(findIslands(all, ' ')).toEqual([])
   })
 })

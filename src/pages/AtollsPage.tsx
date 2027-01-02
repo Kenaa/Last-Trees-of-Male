@@ -94,7 +94,7 @@ function Atolls({ atolls, directory }: { atolls: Atoll[]; directory: Directory }
             <div role="status" className="absolute inset-x-4 top-full z-10 -mt-2 max-h-[50dvh] overflow-auto rounded-(--r-panel) border border-rule bg-card">
               {results.length ? (
                 <List>
-                  {results.map(({ atoll, place: [name] }) => <Row key={keyOf(atoll, name)} name={name} joined={state(atoll, name)} end={atoll.name} onPress={() => open(atoll, name)} />)}
+                  {results.map(({ atoll, place: [name] }) => <Row key={keyOf(atoll, name)} name={name} joined={state(atoll, name)} end={atoll.name === name ? undefined : atoll.name} onPress={() => open(atoll, name)} />)}
                 </List>
               ) : (
                 <p className="m-0 p-4">{t('atolls.none')}</p>
@@ -153,7 +153,7 @@ function Card({ atoll, name, joined, join, close }: { atoll: Atoll; name: string
     return () => void (still = false)
   }, [joined, here])
   const count = here ? register?.trees.length : theirs
-  const start = `${join}?island=${encodeURIComponent(`${name}, ${atoll.name}`)}`
+  const start = `${join}?island=${encodeURIComponent(atoll.name === name ? name : `${name}, ${atoll.name}`)}`
   const look = 'btn-main btn-fit no-underline'
   return (
     <section aria-labelledby="chosen" className="flex flex-1 flex-col gap-3 bg-card px-4 pt-4 pb-7">
