@@ -108,9 +108,7 @@ function Atolls({ atolls, joined, onAtoll, size, view }: Props & { size: Size; v
       const ys: number[] = []
       side.forEach(({ at }, i) => ys.push(Math.max(view.y + at[1] * view.s, i ? ys[i - 1] + tall[i - 1] + free : 26)))
       for (let i = ys.length - 1, next = size.h - 18 + free; i >= 0; i--) next = ys[i] = Math.min(ys[i], next - tall[i] - free + (i === ys.length - 1 ? 12 : 0))
-      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], room: tall[i] + free,
-x: view.x + at[0] * view.s, y: view.y + at[1] * view.s,
-      }))
+      return side.map(({ at, parts, ...rest }, i) => ({ ...rest, parts, name: wholeName(parts[0]), left, end: ys[i], room: tall[i] + free, x: view.x + at[0] * view.s, y: view.y + at[1] * view.s }))
     })
   }, [atolls, joined, size, view])
   const sign = (atoll: Atoll, mine?: Atoll) => <span className={`flex size-5 items-center justify-center rounded-(--r-tab) ${atoll === mine ? 'bg-action text-on-action' : 'bg-leaf text-on-leaf'}`}><TreeSign size={14} /></span>

@@ -11,7 +11,7 @@ export type Directory = { join: string; islands: Joined[] }
 export const keyOf = (atoll: Pick<Atoll, 'code'>, name: string) => `${atoll.code}/${name}`
 export const unit = (lat: number, lng: number): [number, number] => [(lng - 72.5) * 1000, (7.2 - lat) * 1000]
 
-/** Atolls that are run as a north and a south half, by the name of the whole. Names: the atolls' official Dhivehi names. */
+/** Atolls that are run as a north and a south half, by the name of the whole. The spellings are chosen so that people new to the names can read them, so they differ from the official ones. */
 const WHOLE: [name: string, north: string, south: string][] = [
   ['Thiladhun’madulu', 'HA', 'HDh'],
   ['Milandhun’madulu', 'Sh', 'N'],
